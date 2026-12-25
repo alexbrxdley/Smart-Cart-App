@@ -7,10 +7,10 @@ Everything you need to set Smart Cart up from scratch, and to update it afterwar
 
 | What | Address |
 |---|---|
-| Website (landing page) | https://smartcartapp.com |
-| Your data on any computer | https://smartcartapp.com/account.html |
-| The app | https://smartcartapp.com/app/ |
-| Data server (through the site) | https://smartcartapp.com/api |
+| Website (landing page) | https://smart-cart-app.com |
+| Your data on any computer | https://smart-cart-app.com/account.html |
+| The app | https://smart-cart-app.com/app/ |
+| Data server (through the site) | https://smart-cart-app.com/api |
 | Code | GitHub repository **Smart-Cart-App** (updated with GitHub Desktop) |
 | Hosting | Cloudflare: Worker **smart-cart** (the site) and your data server Worker |
 
@@ -37,11 +37,11 @@ Secret keys (Kroger, AI, Stripe, email) only ever go into Cloudflare's **Variabl
 
 That's the end of this part.
 
-## Part 2: Buy smartcartapp.com (once)
+## Part 2: Buy smart-cart-app.com (once)
 
 1. Start at **dash.cloudflare.com** and sign in (the same account as bradley-analytics.com).
 2. In the left menu, click **Domain Registration → Register Domains**.
-3. Search `smartcartapp.com`. If it's available, click **Purchase**.
+3. Search `smart-cart-app.com`. If it's available, click **Purchase**.
 4. Choose **1 year**, leave **Auto-renew** on, fill in your contact details (kept private for free), and pay. A .com costs about $10–11 a year at cost.
 5. Wait until the domain shows as **Active** on your account home page (usually a few minutes).
 
@@ -64,7 +64,7 @@ If you already have this Worker from before (often named `cartchart-data`), skip
    - `FDC_KEY`: from api.data.gov/signup. USDA's full branded food search.
    - `OPENAI_API_KEY` or `GROQ_API_KEY`: only if you want a different AI than Workers AI.
    - `RESEND_API_KEY` and `MAIL_FROM`: from resend.com, for password-reset emails.
-8. Also add `APP_URL` (type **Text**) = `https://smartcartapp.com/app/`.
+8. Also add `APP_URL` (type **Text**) = `https://smart-cart-app.com/app/`.
 
 That's the end of this part.
 
@@ -79,8 +79,8 @@ That's the end of this part.
    - **Deploy command**: `npx wrangler deploy`
    - **Root directory**: `/`
 5. Click **Create and deploy** and wait for the green check (about a minute).
-6. Open **smartcartapp.com**: the lime S draws itself. (A brand-new address can take about 5 minutes to start working.)
-7. Check the data server: open **smartcartapp.com/api/health**. It should show `"ok":true` and which features are on.
+6. Open **smart-cart-app.com**: the lime S draws itself. (A brand-new address can take about 5 minutes to start working.)
+7. Check the data server: open **smart-cart-app.com/api/health**. It should show `"ok":true` and which features are on.
 
 That's the end of this part. From now on Cloudflare republishes the site by itself every time you push.
 
@@ -88,7 +88,7 @@ That's the end of this part. From now on Cloudflare republishes the site by itse
 
 1. On **stripe.com**, make an account, go to **Products → Add product**, name it **Smart Cart Pro**, and add two recurring prices (for example $4.99 a month and $29.99 a year). Copy both price IDs (`price_…`).
 2. In Stripe, go to **Developers → API keys** and copy the **Secret key**.
-3. Go to **Developers → Webhooks → Add endpoint**. Endpoint URL: `https://smartcartapp.com/api/stripe/webhook`. Events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`. Save, then copy the **Signing secret** (`whsec_…`).
+3. Go to **Developers → Webhooks → Add endpoint**. Endpoint URL: `https://smart-cart-app.com/api/stripe/webhook`. Events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`. Save, then copy the **Signing secret** (`whsec_…`).
 4. In Cloudflare, open your data server Worker → **Settings → Variables and Secrets**, and add as **Secret**: `STRIPE_SECRET_KEY`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY`, `STRIPE_WEBHOOK_SECRET`.
 5. Test with Stripe's **test mode** keys first (card 4242 4242 4242 4242), then swap in the live keys.
 
@@ -96,10 +96,10 @@ That's the end of this part.
 
 ## Part 6: On your phone (once per phone)
 
-1. Open **smartcartapp.com/app/** in Safari (iPhone) or Chrome (Android).
+1. Open **smart-cart-app.com/app/** in Safari (iPhone) or Chrome (Android).
 2. Tap **Share → Add to Home Screen** (Android: the ⋮ menu → **Add to Home screen**). The icon is the lime S on black.
 3. Open it from the Home Screen and go through the setup questions.
-4. To back up and see your data on smartcartapp.com: in the app, open **Account → Account & backup** and create an account (or sign in).
+4. To back up and see your data on smart-cart-app.com: in the app, open **Account → Account & backup** and create an account (or sign in).
 5. To get reminders: **Account → Reminder settings → turn on**, and allow notifications.
 
 That's the end of this part.
@@ -136,9 +136,9 @@ When the app is live in a store, open `index.html`, find `var STORE = { ios: "",
 
 | What you see | What to do |
 |---|---|
-| smartcartapp.com doesn't open | Wait 5 minutes after Part 4. Then check **Workers & Pages → smart-cart → Settings → Domains & Routes** lists `smartcartapp.com`. |
-| The Cloudflare deploy fails mentioning a "service", or smartcartapp.com/api/health says "data server isn't connected" | The name on the `"services"` line of `wrangler.jsonc` doesn't match your data server Worker's name. Fix it (Part 3, step 3), then commit and push. |
+| smart-cart-app.com doesn't open | Wait 5 minutes after Part 4. Then check **Workers & Pages → smart-cart → Settings → Domains & Routes** lists `smart-cart-app.com`. |
+| The Cloudflare deploy fails mentioning a "service", or smart-cart-app.com/api/health says "data server isn't connected" | The name on the `"services"` line of `wrangler.jsonc` doesn't match your data server Worker's name. Fix it (Part 3, step 3), then commit and push. |
 | Log in on the website says the email and password don't match | Make the account in the app first (Account → Account & backup). The website uses the same one. |
 | The website shows "Nothing backed up yet" | In the app, turn on Account → Account & backup, then change anything so it backs up. |
-| Prices from Kroger, AI, or reminders say "off" | Check the matching key or binding in Part 3 (steps 5 to 7), then open smartcartapp.com/api/health again. |
+| Prices from Kroger, AI, or reminders say "off" | Check the matching key or binding in Part 3 (steps 5 to 7), then open smart-cart-app.com/api/health again. |
 | The phone still shows the old version | Close the app fully and open it again, or pull down to refresh in the browser. |

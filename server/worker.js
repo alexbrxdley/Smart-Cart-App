@@ -25,7 +25,7 @@ export default {
   scheduled(ev, env, ctx) { ctx.waitUntil(scheduled(ev, env, ctx)); },
   async fetch(req, env, ctx) {
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
-    // (reached as smartcartapp.com/api/... through the website's worker, or straight at its own workers.dev address)
+    // (reached as smart-cart-app.com/api/... through the website's worker, or straight at its own workers.dev address)
     const url = new URL(req.url), p = url.pathname.replace(/^\/api(?=\/|$)/, "") || "/", q = url.searchParams;
     try {
       if (p === "/" || p === "/health") return json({ ok: true, kroger: !!(env.KROGER_CLIENT_ID && env.KROGER_CLIENT_SECRET), usda: !!env.FDC_KEY, push: !!env.CC_KV, families: !!env.CC_KV, ai: aiName(env), accounts: !!env.CC_KV, pro: !!(env.CC_KV && env.STRIPE_SECRET_KEY) });

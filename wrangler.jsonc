@@ -1,7 +1,7 @@
-// smartcartapp.com on Cloudflare: one Worker serves the website (the landing page, the web view of your data and the
+// smart-cart-app.com on Cloudflare: one Worker serves the website (the landing page, the web view of your data and the
 // legal pages) and the app at /app/, straight from this repository's files. Anything under /api/ is handed to Smart
 // Cart's data server (the Worker made from server/worker.js) through a service binding, so the site, the app and the
-// server all live on smartcartapp.com. Cloudflare rebuilds it on every push (Workers & Pages → your project → Builds).
+// server all live on smart-cart-app.com. Cloudflare rebuilds it on every push (Workers & Pages → your project → Builds).
 {
   "name": "smart-cart",
   "main": "site/worker.js",
@@ -15,7 +15,7 @@
   // the data server: the NAME of your existing Worker (Workers & Pages shows it). Change it here if yours is different.
   "services": [{ "binding": "API", "service": "cartchart-data" }],
   "routes": [
-    { "pattern": "smartcartapp.com", "custom_domain": true },
-    { "pattern": "www.smartcartapp.com", "custom_domain": true }
+    { "pattern": "smart-cart-app.com", "custom_domain": true },
+    { "pattern": "www.smart-cart-app.com", "custom_domain": true }
   ]
 }

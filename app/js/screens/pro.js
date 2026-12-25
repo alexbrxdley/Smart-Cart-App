@@ -32,7 +32,7 @@ export function accountSheet(after, note) {
         ${mode === "up" ? `<input class="search" id="aref" placeholder="Friend's invite code (optional)" maxlength="6" autocapitalize="characters">` : ""}
         <button class="btn big" id="ago">${mode === "up" ? "Create account" : mode === "in" ? "Sign in" : "Set new password"}</button>
         <div class="row gap center-row">${mode !== "up" ? `<button class="link" data-m="up">Create an account</button>` : ""}${mode !== "in" ? `<button class="link" data-m="in">I have an account</button>` : ""}${mode === "in" ? `<button class="link" data-m="reset">Forgot password?</button>` : ""}</div>
-        <p class="tiny muted">By continuing you agree to the <a href="https://smartcartapp.com/terms.html" target="_blank">Terms</a> and <a href="https://smartcartapp.com/privacy.html" target="_blank">Privacy Policy</a>.</p>`;
+        <p class="tiny muted">By continuing you agree to the <a href="https://smart-cart-app.com/terms.html" target="_blank">Terms</a> and <a href="https://smart-cart-app.com/privacy.html" target="_blank">Privacy Policy</a>.</p>`;
       bindPw(sh, "ap", { meter: mode !== "in", email: () => $("#ae", sh).value });
       $$("[data-m]", sh).forEach((b) => b.onclick = () => { mode = b.dataset.m; draw(); });
       const rc = $("#arc", sh); if (rc) rc.onclick = async () => { try { await M.resetStart($("#ae", sh).value); toast("If there's an account, a code is on its way"); } catch (e) { toast(e.message); } };

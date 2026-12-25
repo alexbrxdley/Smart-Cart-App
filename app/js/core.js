@@ -7,9 +7,9 @@ import { STORES, storeById } from "./data/stores.js";
 // amazonTag: your Amazon Associates tracking ID (affiliate-program.amazon.com), e.g. "smartcart-20". Gear links earn a commission with it.
 // server: your worker's address, built in so every new user gets AI, accounts, Pro and live prices without typing it (e.g. "https://smart-cart-data.you.workers.dev")
 // server: Smart Cart's data server (the Cloudflare Worker in server/worker.js), reached through the website at
-// smartcartapp.com/api (the site's worker passes /api/* on to it: wrangler.jsonc). Anyone can still point the app
+// smart-cart-app.com/api (the site's worker passes /api/* on to it: wrangler.jsonc). Anyone can still point the app
 // at another server in Account → Data server.
-export const APP = { name: "Smart Cart", tagline: "Groceries, by the numbers", amazonTag: "", server: "https://smartcartapp.com/api" };
+export const APP = { name: "Smart Cart", tagline: "Groceries, by the numbers", amazonTag: "", server: "https://smart-cart-app.com/api" };
 const KEY = "cartchart.v1";   // saved-data key from before the Smart Cart name: kept so nobody loses their data
 
 // ---------------------------------------------------------------- state

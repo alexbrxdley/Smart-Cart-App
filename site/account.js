@@ -1,4 +1,4 @@
-// smartcartapp.com/account.html: sign in with your Smart Cart account and see what the app has backed up -- today's
+// smart-cart-app.com/account.html: sign in with your Smart Cart account and see what the app has backed up -- today's
 // calories and protein, your shopping list and the cheapest way to shop it, your next grocery run, this week's meal plan,
 // spending against your budget. It reads your account's backup from the data server (/api/sync), so it shows whatever you
 // last did in the app (the app backs up a few seconds after every change), and it checks again every minute.

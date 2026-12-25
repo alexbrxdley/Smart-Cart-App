@@ -1,4 +1,4 @@
-/* smartcartapp.com: the landing page (index.html) and the web view of your data (account.html) */
+/* smart-cart-app.com: the landing page (index.html) and the web view of your data (account.html) */
 :root { --ink: #F4F6F2; --muted: rgba(244,246,242,.62); --line: rgba(255,255,255,.1); --lime: #9BE04A; --lime-d: #52BD4A; --card: rgba(255,255,255,.045); color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }

@@ -2,7 +2,7 @@
 
 A grocery app built on analytics: real prices and sales, real Nutrition Facts labels, a checkout QR, meal plans that fit your kitchen, your time and your budget, a food scanner, a recipe library, food tracking, and phone-sensor health tests.
 
-The website lives at **smartcartapp.com** (Cloudflare): a landing page with the animated logo and the store buttons, a **Log in** page that shows your synced data on any computer, and the app itself at **smartcartapp.com/app/**. Setup and updates, step by step: **docs/STARTUP.md** (everything) and **docs/WEBSITE.md** (just the website).
+The website lives at **smart-cart-app.com** (Cloudflare): a landing page with the animated logo and the store buttons, a **Log in** page that shows your synced data on any computer, and the app itself at **smart-cart-app.com/app/**. Setup and updates, step by step: **docs/STARTUP.md** (everything) and **docs/WEBSITE.md** (just the website).
 
 Folders: `app/` is the app (what the App Store and Google Play versions are built from too), `index.html`, `account.html`, `404.html` and `site/` are the website, `server/` is the data server, `native/` the iPhone and Android extras, `tools/` the icon and opening-animation builders, `docs/` the guides.
 
@@ -10,8 +10,8 @@ To update it: change files in this folder, then in GitHub Desktop click **Commit
 
 ## What's new in version 10
 
-- **smartcartapp.com.** A landing page with the big lime S drawing itself, the App Store and Google Play buttons (Coming soon until the store links are added) and **Log in** at the top right. Logging in shows your Smart Cart on any computer: today's calories and macros, your list and the cheapest way to shop it, your next grocery run, your budget, recent runs and this week's meals, updated from the app every minute.
-- **The app moved to /app/**, and the data server is reached at **smartcartapp.com/api** (the site passes it on), so everything is on one address. New installs use it by themselves.
+- **smart-cart-app.com.** A landing page with the big lime S drawing itself, the App Store and Google Play buttons (Coming soon until the store links are added) and **Log in** at the top right. Logging in shows your Smart Cart on any computer: today's calories and macros, your list and the cheapest way to shop it, your next grocery run, your budget, recent runs and this week's meals, updated from the app every minute.
+- **The app moved to /app/**, and the data server is reached at **smart-cart-app.com/api** (the site passes it on), so everything is on one address. New installs use it by themselves.
 - **Opening animation.** Each time the app opens: the S drawn in the green peel, a C in white, the rest of the white, then the wedges from the middle out, up the top lime and down the bottom one. Tap to skip.
 - **The initial in your profile picture is centred** (the profile card and Today).
 

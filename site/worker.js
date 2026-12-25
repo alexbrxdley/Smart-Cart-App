@@ -1,4 +1,4 @@
-// smartcartapp.com: the website's own small Worker. /api/* goes to Smart Cart's data server (the API service binding in
+// smart-cart-app.com: the website's own small Worker. /api/* goes to Smart Cart's data server (the API service binding in
 // wrangler.jsonc); www. goes to the bare address; everything else is a file from this repository (the landing page, the
 // web view at /account, the app at /app/).
 export default {
