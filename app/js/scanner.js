@@ -1,0 +1,112 @@
+// The camera scanner: reads UPC/EAN barcodes and QR codes from the live camera.
+// Engine: ZXing-C++ compiled to WebAssembly (zxing-wasm, vendored): far faster and more forgiving than the old JavaScript port,
+// reads at any angle, upside down, inverted, small or blurry. Android's built-in BarcodeDetector runs alongside it where it exists.
+// Each frame is read whole, then the middle at full resolution (for small or distant codes), alternating.
+let zx = null;
+function loadZX() { if (window.ZXing) return Promise.resolve(); if (!zx) zx = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "vendor/zxing/zxing.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); return zx; }
+const FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e", "qr_code", "code_128"];
+let W = null;   // zxing-wasm module
+let lastFmt = "";
+// one name for a barcode type, whichever reader saw it: CODE128, EAN13, UPC, CODE39, QR, PDF417, DATAMATRIX
+export function normFmt(f, code = "") { const x = String(f || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (/qr/.test(x)) return "QR"; if (/pdf417/.test(x)) return "PDF417"; if (/datamatrix/.test(x)) return "DATAMATRIX"; if (/code39/.test(x)) return "CODE39"; if (/itf/.test(x)) return "ITF";
+  if (/upca|^upc$/.test(x)) return "UPC"; if (/ean13/.test(x)) return /^0\d{12}$/.test(code) ? "UPC" : "EAN13"; if (/ean8/.test(x)) return "EAN8"; if (/code128/.test(x)) return "CODE128";
+  return /^\d{12}$/.test(code) ? "UPC" : /^\d{13}$/.test(code) ? "EAN13" : "CODE128"; }
+export async function wasm() {
+  if (W) return W; if (typeof WebAssembly !== "object") throw new Error("no wasm");
+  const base = new URL("../vendor/zxing-wasm/", import.meta.url).href, m = await import("../vendor/zxing-wasm/reader/index.js");
+  await m.prepareZXingModule({ overrides: { locateFile: (path, prefix) => path.endsWith(".wasm") ? base + path : prefix + path }, fireImmediately: true }); W = m; return W;
+}
+const WOPT = { formats: ["EAN13", "EAN8", "UPCA", "UPCE", "QRCode", "Code128", "Code39", "ITF", "DataMatrix", "PDF417"], tryHarder: true, tryRotate: true, tryInvert: true, tryDownscale: true, maxNumberOfSymbols: 1 };
+// unsharp mask on brightness: makes slightly blurry bars crisp again (camera shake, focus hunting)
+export function sharpen(d, k = 2, R = 2) {
+  const w = d.width, h = d.height, a = d.data, n = w * h, g = new Float32Array(n), b = new Float32Array(n), t = new Float32Array(n), D = 2 * R + 1;
+  for (let j = 0; j < n; j++) g[j] = a[j * 4] * 0.3 + a[j * 4 + 1] * 0.59 + a[j * 4 + 2] * 0.11;
+  for (let y = 0; y < h; y++) { const o = y * w; let s = 0; for (let x = -R; x <= R; x++) s += g[o + Math.min(w - 1, Math.max(0, x))]; for (let x = 0; x < w; x++) { t[o + x] = s / D; s += g[o + Math.min(w - 1, x + R + 1)] - g[o + Math.max(0, x - R)]; } }
+  for (let x = 0; x < w; x++) { let s = 0; for (let y = -R; y <= R; y++) s += t[Math.min(h - 1, Math.max(0, y)) * w + x]; for (let y = 0; y < h; y++) { b[y * w + x] = s / D; s += t[Math.min(h - 1, y + R + 1) * w + x] - t[Math.max(0, y - R) * w + x]; } }
+  for (let j = 0; j < n; j++) { const v = g[j] + k * (g[j] - b[j]); a[j * 4] = a[j * 4 + 1] = a[j * 4 + 2] = v < 0 ? 0 : v > 255 ? 255 : v; }
+  return d;
+}
+const SHARP = Object.assign({}, { formats: ["EAN13", "EAN8", "UPCA", "UPCE", "QRCode", "Code128", "DataMatrix"], tryHarder: true, tryRotate: true, tryInvert: false, tryDownscale: true, maxNumberOfSymbols: 1, binarizer: "FixedThreshold" });
+// UPC/EAN check digit (a second guard against misreads)
+export function checkDigitOK(c) { if (!/^\d{8}$|^\d{12,13}$/.test(c)) return true; const d = c.padStart(13, "0").split("").map(Number); const sum = d.slice(0, 12).reduce((t, v, i) => t + v * (i % 2 ? 3 : 1), 0); return (10 - sum % 10) % 10 === d[12]; }
+export async function startScanner(box, onCode, { onStatus = () => {} } = {}) {
+  box.innerHTML = `<video playsinline muted autoplay></video><div class="sc-frame"><i></i></div><div class="sc-line"></div>`;
+  const video = box.querySelector("video");
+  let stream, stopped = false, timer = 0, detector = null, Z = null, reader = null;
+  const stop = () => { stopped = true; clearTimeout(timer); if (stream) stream.getTracks().forEach((t) => t.stop()); };
+  const ask = (c) => navigator.mediaDevices.getUserMedia({ audio: false, video: c });
+  try { stream = await ask({ facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }); }
+  catch (e) { if (e && e.name === "NotAllowedError") { onStatus("blocked"); return { stop, torch: async () => false }; }
+    try { stream = await ask({ facingMode: "environment" }); } catch (e2) { onStatus(e2 && e2.name === "NotAllowedError" ? "blocked" : "nocamera"); return { stop, torch: async () => false }; } }
+  video.srcObject = stream; await video.play().catch(() => {});
+  const track = stream.getVideoTracks()[0], caps = track.getCapabilities ? track.getCapabilities() : {};
+  try { if ((caps.focusMode || []).includes("continuous")) await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch (e) {}
+  // phones with several lenses can't focus up close on the main one: a little zoom lets you hold the phone farther away, where it focuses
+  let zoom = null; if (caps.zoom && caps.zoom.max > 1) { zoom = { min: caps.zoom.min || 1, max: Math.min(caps.zoom.max, 4), v: Math.min(2, caps.zoom.max) }; try { await track.applyConstraints({ advanced: [{ zoom: zoom.v }] }); } catch (e) { zoom = null; } }
+  if ("BarcodeDetector" in window) { try { const ok = await window.BarcodeDetector.getSupportedFormats(); const f = FORMATS.filter((x) => ok.includes(x)); if (f.includes("ean_13")) detector = new window.BarcodeDetector({ formats: f }); } catch (e) {} }
+  try { Z = await wasm(); } catch (e) { console.warn("zxing-wasm", e); }
+  if (!Z && !detector) { await loadZX(); const X = window.ZXing, h = new Map(); h.set(X.DecodeHintType.POSSIBLE_FORMATS, [X.BarcodeFormat.EAN_13, X.BarcodeFormat.EAN_8, X.BarcodeFormat.UPC_A, X.BarcodeFormat.UPC_E, X.BarcodeFormat.QR_CODE, X.BarcodeFormat.CODE_128]); h.set(X.DecodeHintType.TRY_HARDER, true); reader = new X.MultiFormatReader(); reader.setHints(h); }
+  onStatus("scanning");
+  const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+  let turn = 0, busy = false;
+  const grab = (center) => { const vw = video.videoWidth, vh = video.videoHeight;
+    // whole frame (scaled to 1280 on its long side), or the middle 50% at full resolution
+    const sw = center ? vw * 0.5 : vw, sh = center ? vh * 0.5 : vh, sx = (vw - sw) / 2, sy = (vh - sh) / 2, k = center ? 1 : Math.min(1, 1280 / Math.max(vw, vh));
+    cv.width = Math.round(sw * k); cv.height = Math.round(sh * k); cx.drawImage(video, sx, sy, sw, sh, 0, 0, cv.width, cv.height); return cx.getImageData(0, 0, cv.width, cv.height); };
+  // five ways to look, taken in turn: the whole frame; the whole frame sharpened; the middle at full resolution, plain and sharpened;
+  // and (every fifth frame) Android's detector or the older ZXing, which each catch a few codes the others miss
+  let js = null; loadZX().then(() => { const X = window.ZXing, h = new Map(); h.set(X.DecodeHintType.POSSIBLE_FORMATS, [X.BarcodeFormat.EAN_13, X.BarcodeFormat.EAN_8, X.BarcodeFormat.UPC_A, X.BarcodeFormat.UPC_E, X.BarcodeFormat.QR_CODE]); h.set(X.DecodeHintType.TRY_HARDER, true); js = new X.MultiFormatReader(); js.setHints(h); }).catch(() => {});
+  const read = async () => {
+    const mode = turn++ % 5;
+    if (Z && mode < 4) { try { const d = grab(mode >= 2); const r = await Z.readBarcodes(mode % 2 ? sharpen(d) : d, mode % 2 ? SHARP : WOPT); if (r.length && r[0].text) { lastFmt = r[0].format; return r[0].text; } } catch (e) {} return null; }
+    if (detector) { try { const r = await detector.detect(video); if (r.length) { lastFmt = r[0].format; return r[0].rawValue; } } catch (e) {} return null; }
+    if (js) { try { const X = window.ZXing, d = grab(false); cv.width = d.width; cv.height = d.height; cx.putImageData(d, 0, 0); const t = js.decodeWithState(new X.BinaryBitmap(new X.HybridBinarizer(new X.HTMLCanvasElementLuminanceSource(cv)))).getText(); return t ? "js:" + t : null; } catch (e) { return null; } }
+    if (Z) return null;
+    if (detector) { try { const r = await detector.detect(video); if (r.length) { lastFmt = r[0].format; return r[0].rawValue; } } catch (e) {} return null; }
+    try { const X = window.ZXing, d = grab(mode === 1); cv.width = d.width; cv.height = d.height; cx.putImageData(d, 0, 0); return reader.decodeWithState(new X.BinaryBitmap(new X.HybridBinarizer(new X.HTMLCanvasElementLuminanceSource(cv)))).getText(); } catch (e) { return null; }
+  };
+  let last = "", same = 0;
+  const tick = async () => {
+    if (stopped) return;
+    if (!busy && video.readyState >= 2 && video.videoWidth) { busy = true; const code = await read(); busy = false;
+      const weak = code && code.startsWith("js:"), c = weak ? code.slice(3) : code;
+      if (c && !stopped && checkDigitOK(c)) {
+        // ZXing-C++ checks its own codes; a read from the older engines must repeat (or match ZXing-C++) before we trust it
+        if (c === last) same++; else same = 1; last = c;
+        const strong = Z && !weak && !(detector && (turn - 1) % 5 === 4);
+        if (strong || same >= 2 || /[^0-9]/.test(c)) { const code = c; navigator.vibrate && navigator.vibrate(60); box.classList.add("hit"); stop(); onCode(code, normFmt(lastFmt, code)); return; } } }
+    if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(() => tick()); else timer = setTimeout(tick, 40);
+  };
+  tick();
+  let lit = false;
+  return { stop, hasTorch: !!caps.torch, zoom, setZoom: async (v) => { try { await track.applyConstraints({ advanced: [{ zoom: v }] }); } catch (e) {} },
+    torch: async () => { try { lit = !lit; await track.applyConstraints({ advanced: [{ torch: lit }] }); return lit; } catch (e) { return false; } } };
+}
+
+// read every barcode in a still photo (used by the fridge scan)
+export async function barcodesInImage(img) {
+  try { const Z = await wasm(), cv = document.createElement("canvas"), W0 = img.naturalWidth || img.width, H0 = img.naturalHeight || img.height, k = Math.min(1, 2400 / Math.max(W0, H0)); cv.width = Math.round(W0 * k); cv.height = Math.round(H0 * k);
+    const c = cv.getContext("2d", { willReadFrequently: true }); c.drawImage(img, 0, 0, cv.width, cv.height);
+    const r = await Z.readBarcodes(c.getImageData(0, 0, cv.width, cv.height), Object.assign({}, WOPT, { formats: ["EAN13", "EAN8", "UPCA", "UPCE"], maxNumberOfSymbols: 20 }));
+    const out = [...new Set(r.map((x) => x.text).filter((t) => t && checkDigitOK(t)))]; if (out.length) return out; } catch (e) {}
+  if ("BarcodeDetector" in window) { try { const d = new window.BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e"] }); return [...new Set((await d.detect(img)).map((r) => r.rawValue))]; } catch (e) {} }
+  await loadZX(); const Z = window.ZXing, out = new Set(), cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+  const r = new Z.MultiFormatReader(), h = new Map(); h.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E]); h.set(Z.DecodeHintType.TRY_HARDER, true); r.setHints(h);
+  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+  for (const g of [1, 2, 3]) for (let i = 0; i < g; i++) for (let j = 0; j < g; j++) { // whole photo, then halves, then thirds
+    const w = W / g, hh = H / g, k = Math.min(1, 1400 / Math.max(w, hh)); cv.width = Math.round(w * k); cv.height = Math.round(hh * k); cx.drawImage(img, i * w, j * hh, w, hh, 0, 0, cv.width, cv.height);
+    try { out.add(r.decodeWithState(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv)))).getText()); } catch (e) {}
+  }
+  return [...out];
+}
+
+// a barcode or QR code in a photo you took (the phone's own camera app focuses up close better than a browser can)
+export async function readPhoto(file) {
+  const img = new Image(), url = URL.createObjectURL(file); img.src = url; await img.decode(); URL.revokeObjectURL(url);
+  const Z = await wasm(), cv = document.createElement("canvas"), W0 = img.naturalWidth, H0 = img.naturalHeight;
+  for (const max of [1600, 2600, 1000]) { const k = Math.min(1, max / Math.max(W0, H0)); cv.width = Math.round(W0 * k); cv.height = Math.round(H0 * k);
+    const c = cv.getContext("2d", { willReadFrequently: true }); c.drawImage(img, 0, 0, cv.width, cv.height);
+    for (const sh of [false, true]) { const d = c.getImageData(0, 0, cv.width, cv.height); const r = await Z.readBarcodes(sh ? sharpen(d) : d, sh ? SHARP : WOPT); const t = r.find((x) => x.text && checkDigitOK(x.text)); if (t) return t.text; } }
+  return null;
+}

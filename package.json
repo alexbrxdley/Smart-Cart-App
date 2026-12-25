@@ -1,0 +1,24 @@
+{
+  "name": "smart-cart",
+  "private": true,
+  "version": "9.0.0",
+  "description": "Smart Cart: groceries, meals and macros. Native app wrapper (Capacitor) for the App Store and Google Play.",
+  "scripts": {
+    "www": "node -e \"const fs=require('fs');fs.rmSync('www',{recursive:true,force:true});fs.mkdirSync('www');fs.cpSync('app','www',{recursive:true});for(const f of ['privacy.html','terms.html'])fs.cpSync(f,'www/'+f)\"",
+    "ios": "npm run www && npx cap sync ios && npx cap open ios",
+    "android": "npm run www && npx cap sync android && npx cap open android"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.0.0",
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/camera": "^7.0.0",
+    "@capacitor/local-notifications": "^7.0.0",
+    "@capacitor/preferences": "^7.0.0",
+    "@capacitor/haptics": "^7.0.0",
+    "@capacitor/app": "^7.0.0"
+  }
+}

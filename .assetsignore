@@ -1,0 +1,18 @@
+# files in this repository that are NOT part of the website (wrangler.jsonc serves the rest)
+.git
+.github
+node_modules
+www
+ios
+android
+native
+server
+tools
+docs
+README.md
+package.json
+package-lock.json
+capacitor.config.json
+wrangler.jsonc
+.assetsignore
+site/worker.js

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_today_desc">Calories and protein left today</string>
+    <string name="widget_list_desc">What\'s left on your shopping list and the cheapest store</string>
+</resources>
