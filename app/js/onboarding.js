@@ -47,16 +47,25 @@ export function signIn(root, onDone) {
     <label>Email<input id="em" type="email" autocomplete="username" placeholder="you@example.com" value="${esc(S.account ? S.account.email : "")}"></label>
     ${pwField("pw", "Password", { auto: "current-password" })}<button class="btn big" id="ok">${icon("lock", 18)} Sign in</button><p class="bad small" id="err" hidden></p>
     <button class="link small" id="forgot">Forgot your password?</button>
-    <p class="small muted">Your account is kept on this phone for now, and your password is stored only as a secure hash.</p></section>`;
+    <p class="small muted">Your Smart Cart account works on any phone: signing in brings back everything, your answers, plan, list and history.</p></section>`;
   $("#b", root).onclick = () => welcome(root, onDone);
   bindPw(root, "pw");
   let tries = 0;
-  const go = async () => { const em = $("#em", root).value.trim().toLowerCase(), pw = $("#pw", root).value, err = $("#err", root); err.hidden = true;
-    if (!S.account || S.account.email !== em) { err.textContent = "No account with that email on this phone."; err.hidden = false; return; }
-    if (S.account.pw && !(await checkPassword(pw, S.account.pw))) { tries++; err.textContent = "That password isn't right." + (tries >= 3 ? " Take your time; there's no lockout, but check caps lock." : ""); err.hidden = false; return; }
-    S.signedOut = false; save(); if (!S.account.pw) toast("Add a password in Account to protect your data"); onDone(); };
+  const go = async () => { const em = $("#em", root).value.trim().toLowerCase(), pw = $("#pw", root).value, err = $("#err", root), btn = $("#ok", root); err.hidden = true;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) || !pw) { err.textContent = "Enter your email and password."; err.hidden = false; return; }
+    btn.disabled = true; btn.textContent = "Signing in…";
+    // your Smart Cart account on the server: everything comes back, on any phone
+    try { const C = await import("./cloud.js"); await C.signIn(em, pw); S.account.pw = await hashPassword(pw); save(); toast("Signed in. Everything's back"); onDone(); return; }
+    catch (e) {
+      btn.disabled = false; btn.innerHTML = `${icon("lock", 18)} Sign in`;
+      // the server can't be reached: the account on this phone still works offline
+      if (S.account && S.account.email === em && S.account.pw && !/match/i.test(e.message)) {
+        if (await checkPassword(pw, S.account.pw)) { S.signedOut = false; save(); onDone(); return; }
+      }
+      tries++; err.textContent = /match/i.test(e.message) ? "That email and password don't match a Smart Cart account." + (tries >= 3 ? " Check caps lock, or tap Forgot your password." : "") : "Couldn't reach Smart Cart: " + e.message; err.hidden = false;
+    } };
   $("#ok", root).onclick = go; $("#pw", root).onkeydown = (e) => { if (e.key === "Enter") go(); };
-  $("#forgot", root).onclick = () => { if (confirm("Passwords can't be recovered: they're never stored. Resetting deletes the account and everything on this phone. Reset?")) { reset(); location.reload(); } };
+  $("#forgot", root).onclick = () => import("./screens/pro.js").then((P) => P.accountSheet(() => onDone(), "Reset your password with a code we email you."));
 }
 
 // ---------------------------------------------------------------- the flow
@@ -254,7 +263,7 @@ function savings(q, root, onDone) {
     <div class="acct"><label>Your name<input id="an" autocomplete="name" value="${esc(me.name === "Me" ? "" : me.name)}" placeholder="First name"></label>
     <label>Email<input id="ae" type="email" autocomplete="username" placeholder="you@example.com"></label>
     ${pwField("ap", "Create a password", { meter: true })}${pwField("ap2", "Confirm password")}
-    <button class="btn big" id="mk">${icon("lock", 18)} Create my account</button><p class="small muted">Your password is stored only as a secure hash (PBKDF2), never as text. Your answers can be changed any time in Account.</p></div>`;
+    <button class="btn big" id="mk">${icon("lock", 18)} Create my account</button><p class="small muted">One account for every phone: sign in anywhere and everything comes back. Your password itself is never sent or stored (only a PBKDF2 key). Your answers can be changed any time in Account.</p></div>`;
   bindPw(q, "ap", { meter: true, email: () => $("#ae", q).value }); bindPw(q, "ap2");
   $("#mk", q).onclick = async () => {
     const name = $("#an", q).value.trim(), email = $("#ae", q).value.trim().toLowerCase(), pw = $("#ap", q).value, pw2 = $("#ap2", q).value;
@@ -265,6 +274,12 @@ function savings(q, root, onDone) {
     const btn = $("#mk", q); btn.disabled = true; btn.textContent = "Securing your account…";
     S.account = { name, email, created: Date.now(), pw: await hashPassword(pw) }; S.signedOut = false; if (me.name === "Me" || !me.name) me.name = name;
     if (!S.weights.length) logWeight(me.weightLb);
-    S.plan = m.plan; S.list = m.list; save(); onDone();
+    S.plan = m.plan; S.list = m.list; save();
+    // one Smart Cart account: made on the server too, so you stay signed in and can sign in on any phone (or after
+    // reinstalling) with everything back
+    try { const C = await import("./cloud.js"), r = await C.createFromSetup(email, pw, name);
+      if (r === "restored") toast("Welcome back. Your account was already set up, so everything's been restored");
+    } catch (e) { btn.disabled = false; btn.innerHTML = `${icon("lock", 18)} Create my account`; return toast(e.message); }
+    onDone();
   };
 }

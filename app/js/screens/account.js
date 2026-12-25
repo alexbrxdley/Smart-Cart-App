@@ -19,9 +19,10 @@ export function account(el, nav, _, root) {
     <section class="card prof"><label class="avatar lg edit" title="Change your photo">${a.photo ? `<img src="${a.photo}" alt="">` : `<span class="av-i">${esc((a.name || "?").trim()[0] || "?").toUpperCase()}</span>`}<i class="cam">${icon("camera", 13)}</i><input type="file" id="pp" accept="image/*" hidden></label>
       <div class="grow"><b>${esc(a.name)}</b><p class="small muted">${esc(a.email)}</p><div class="row gap"><label class="link small">${a.photo ? "Change photo" : "Add a profile photo"}<input type="file" id="pp2" accept="image/*" hidden></label>${a.photo ? `<button class="link small bad" id="pprm">Remove</button>` : ""}</div></div></section>
     <section class="card" id="cloudc"></section>
-    <section class="card"><div class="card-h"><b>${icon("sparkles", 18)} AI</b><span class="small ${S.ai && S.ai.on ? "good" : "muted"}">${S.ai && S.ai.on ? "on · " + esc(S.ai.by) : "off"}</span></div>
-      <p class="small">AI powers meal photos (calories from a picture), describing meals in words, the fridge scan's best reading, and AI recipes from what you have. It runs on your own Smart Cart server, so your photos go only to the AI service you pick.</p>
-      ${S.ai && S.ai.on ? `<button class="btn ghost sm" id="aichk">${icon("refresh-cw", 14)} Check again</button>` : `<ol class="small howto"><li>Open your worker on dash.cloudflare.com → <b>Settings → Bindings → Add → Workers AI</b>, name it <b>AI</b>, save. (Free daily allowance.)</li><li>Paste the new <b>server/worker.js</b> from this version and deploy.</li><li>Come back here and tap <b>Check again</b>.</li></ol><p class="small muted">More accurate option: add a secret <b>OPENAI_API_KEY</b> to the worker instead (paid per photo, a fraction of a cent).</p><button class="btn ghost sm" id="aichk">${icon("refresh-cw", 14)} Check again</button>`}</section>
+    <section class="card"><div class="card-h"><b>${icon("sparkles", 18)} Appearance</b></div>
+      <div class="looks">${[["light", "Light"], ["dark", "Black"], ["space", "Space"]].map(([k, l]) => `<button class="look${(localStorage.getItem("sc.look") || "light") === k ? " on" : ""}" data-look="${k}"><i class="l-${k}"></i>${l}</button>`).join("")}</div></section>
+    <section class="card"><div class="card-h"><b>${icon("sparkles", 18)} AI</b><span class="small ${S.ai && S.ai.on ? "good" : "muted"}">${S.ai && S.ai.on ? "on" : "not available right now"}</span></div>
+      <p class="small">AI powers meal photos (calories from a picture), describing meals in words, the fridge scan's best reading and AI recipes from what you have. Your photos go only to the AI service, never anywhere else.</p></section>
     <section class="card"><div class="card-h"><b>Your plan</b></div><p>${planSentence()}</p></section>
     <section class="card"><div class="card-h"><b>Your answers</b></div>${STEPS.slice(0, -1).map((s, i) => `<button class="setrow" data-i="${i}"><span>${esc(s.title)}</span><em>${esc(SUM[s.key] ? SUM[s.key]() : "")}</em>${icon("chevron-right", 16)}</button>`).join("")}</section>
     <section class="card" id="famcard"><div class="card-h"><b>${icon("users", 18)} Family</b><span class="small ${S.family ? "good" : "muted"}">${S.family ? esc(S.family.name) : "not in one"}</span></div>
@@ -31,18 +32,23 @@ export function account(el, nav, _, root) {
       : `<p class="small">Living together or home for the holidays? Join your family's group to plan and shop for everyone. Switch to <b>Just me</b> any time and the app only uses your own needs again.</p>
         <div class="row gap"><button class="btn" id="fnew">${icon("house-plus", 18)} Start a family</button><button class="btn ghost" id="fjoin">${icon("user-plus", 18)} Join with a code</button></div>`}
       <p class="small muted">Shared with your family: your first name, calorie and protein targets, food restrictions and dislikes, and your shopping list. Never your weight, body details, password or logs. ${S.server ? "" : "Families need your Smart Cart server (below), because phones share through it."}</p></section>
-    <section class="card"><div class="card-h"><b>Data server</b><span class="small ${S.server ? "good" : "muted"}" id="sst">${S.server ? "on" : "off"}</span></div>
-      <p class="small">Your Smart Cart server (a free Cloudflare Worker, see the README) adds <b>live Kroger-family prices</b> near your ZIP. Paste its address here.</p>
-      <div class="row2"><input class="search" id="srv" placeholder="https://smart-cart-data.you.workers.dev" value="${esc(S.server)}"><button class="btn" id="srvs">Save</button></div></section>
     <section class="card"><div class="card-h"><b>Reminders</b><span class="small ${S.notify && S.notify.on ? "good" : "muted"}">${S.notify && S.notify.on ? "on" : "off"}</span></div>
       <p class="small">Heads-ups before you shop and cook, thaw reminders, food about to go bad, coupons about to expire, items running low, price drops, protein left for the day, and a calendar you can add to your phone.</p><button class="btn ghost" id="rem">Reminder settings</button></section>
     <section class="card"><div class="card-h"><b>${icon("rocket", 18)} Automation</b><span class="small ${S.auto && (S.auto.autopilot || S.auto.autoAdd) ? "good" : "muted"}">${S.auto && S.auto.autopilot ? "autopilot on" : S.auto && S.auto.autoAdd ? "auto-restock on" : "suggestions only"}</span></div>
       <p class="small">Learns how often you buy things and adds them before you run out, finds the cheapest way to shop your list, watches prices on what you buy, and can plan your week and build your list by itself.</p><button class="btn ghost" id="auto">Automation settings</button></section>
     <section class="card"><div class="card-h"><b>${icon("layers", 18)} Home Screen widgets</b></div>
       <p class="small">Calories and protein left, your list, deals and what's running low, your next reminder and your weekly budget, right on your Home Screen and Lock Screen.</p><button class="btn ghost" id="wgt">See the widgets</button></section>
-    <section class="card"><div class="card-h"><b>Store logos</b><span class="small ${S.logo ? "good" : "muted"}">${S.logo ? "on" : "off"}</span></div>
+    <details class="card adv"><summary><b>${icon("settings", 18)} Advanced</b><span class="small muted">for the app's owner</span></summary>
+    <div class="adv-in"><div class="card-h"><b>Data server</b><span class="small ${S.server ? "good" : "muted"}" id="sst">${S.server ? "on" : "off"}</span></div>
+      <p class="small">The server the app talks to (accounts, backup, AI, live Kroger prices). Normally <b>https://smart-cart-app.com/api</b>.</p>
+      <div class="row2"><input class="search" id="srv" placeholder="https://smart-cart-app.com/api" value="${esc(S.server)}"><button class="btn" id="srvs">Save</button></div></div>
+    <div class="adv-in"><div class="card-h"><b>AI setup</b><span class="small ${S.ai && S.ai.on ? "good" : "muted"}">${S.ai && S.ai.on ? "on · " + esc(S.ai.by) : "off"}</span></div>
+      <p class="small">AI powers meal photos (calories from a picture), describing meals in words, the fridge scan's best reading, and AI recipes from what you have. It runs on your own Smart Cart server, so your photos go only to the AI service you pick.</p>
+      ${S.ai && S.ai.on ? `<button class="btn ghost sm" id="aichk">${icon("refresh-cw", 14)} Check again</button>` : `<ol class="small howto"><li>Open your worker on dash.cloudflare.com → <b>Settings → Bindings → Add → Workers AI</b>, name it <b>AI</b>, save. (Free daily allowance.)</li><li>Paste the new <b>server/worker.js</b> from this version and deploy.</li><li>Come back here and tap <b>Check again</b>.</li></ol><p class="small muted">More accurate option: add a secret <b>OPENAI_API_KEY</b> to the worker instead (paid per photo, a fraction of a cent).</p><button class="btn ghost sm" id="aichk">${icon("refresh-cw", 14)} Check again</button>`}</div>
+    <div class="adv-in"><div class="card-h"><b>Store logos</b><span class="small ${S.logo ? "good" : "muted"}">${S.logo ? "on" : "off"}</span></div>
       <p class="small">Stores show as color badges. To show their official logos, get a free Brandfetch Logo API client ID (brandfetch.com/developers) and paste it here; logos then load from Brandfetch under its terms.</p>
-      <div class="row2"><input class="search" id="lk" placeholder="Brandfetch client ID" value="${esc(S.logo || "")}"><button class="btn" id="lks">Save</button></div></section>
+      <div class="row2"><input class="search" id="lk" placeholder="Brandfetch client ID" value="${esc(S.logo || "")}"><button class="btn" id="lks">Save</button></div></div>
+    </details>
     <section class="card"><div class="card-h"><b>About the data</b></div>
       <p class="small"><b>Nutrition</b>: USDA FoodData Central (SR Legacy, 7,793 foods) for groceries and restaurant foods; real package labels from <b>Open Food Facts</b> (ODbL) for brands and anything you scan.</p>
       <p class="small"><b>Prices</b>: ALDI's online shelf at aldi.us (one store, Rensselaer NY, read Dec 24, 2026; online prices can differ from the shelf), Kroger's official API when your server is on, and your own receipts. Nothing is estimated: an item without a real price says so.</p>
@@ -50,9 +56,10 @@ export function account(el, nav, _, root) {
     <section class="card"><div class="card-h"><b>Security</b><span class="small ${a.pw ? "good" : "bad"}">${a.pw ? "password set" : "no password"}</span></div>
       <p class="small">${a.pw ? "Your password is stored only as a salted PBKDF2 hash. Signing out locks the app until it's entered." : "Add a password so nobody else using this phone can open your account."}</p><button class="btn ghost" id="pwc">${icon("key-round", 18)} ${a.pw ? "Change password" : "Create a password"}</button></section>
     <section class="card"><button class="setrow" id="out"><span>Sign out</span>${icon("log-out", 16)}</button><button class="setrow bad" id="wipe"><span>Delete everything on this phone</span>${icon("trash-2", 16)}</button></section>
-    <p class="small muted center"><img src="assets/logo.svg" alt="" class="foot-logo"><br>${APP.name} · version 9</p>`;
+    <p class="small muted center"><img src="assets/logo.svg" alt="" class="foot-logo"><br>${APP.name} · version 10</p>`;
   $("#b", el).onclick = () => nav("today");
   $("#rem", el).onclick = () => import("../remind.js").then((R) => R.remindersSheet(() => nav("account")));
+  $$("[data-look]", el).forEach((b) => b.onclick = () => { setLook(b.dataset.look); $$("[data-look]", el).forEach((x) => x.classList.toggle("on", x === b)); });   // (stays where you are on the page)
   $("#auto", el).onclick = () => import("./smartui.js").then((M) => M.automationSheet(() => nav("account")));
   $("#wgt", el).onclick = () => import("../widgets.js").then((W) => W.widgetsSheet());
   $("#lks", el).onclick = () => { S.logo = $("#lk", el).value.trim(); save(); toast(S.logo ? "Store logos on" : "Store logos off"); nav("account"); };
@@ -60,7 +67,12 @@ export function account(el, nav, _, root) {
     S.server = v; save(); if (!v) { toast("Server off"); return nav("account"); }
     try { const r = await fetch(v + "/health").then((x) => x.json()); S.ai = { on: !!r.ai, by: r.ai || "", day: "" }; save(); toast(r.ok ? "Connected: " + (r.kroger ? "Kroger on" : "Kroger keys missing") : "Server answered, but not OK"); } catch (e) { toast("Couldn't reach that server"); } nav("account"); };
   $$(".setrow[data-i]", el).forEach((b) => b.onclick = () => flow(root, +b.dataset.i, () => { S.plan = makePlan(); save(); toast("Saved. Your plan was updated"); nav("account"); }, true));
-  $("#out", el).onclick = () => { if (!S.account.pw) return toast("Create a password first, so you can sign back in"); S.signedOut = true; save(); location.reload(); };
+  $("#out", el).onclick = async () => {
+    const C = await import("../cloud.js");
+    if (!C.signedIn() && !S.account.pw) return toast("Create a password first, so you can sign back in");
+    if (!confirm(C.signedIn() ? "Sign out? Sign back in with your email and password, on this phone or any other." : "Sign out of this phone?")) return;
+    if (C.signedIn()) { await C.push(true).catch(() => {}); await C.signOutCloud(); }
+    S.signedOut = true; save(); location.reload(); };
   $("#pwc", el).onclick = () => pwSheet(() => nav("account"));
   const setPhoto = async (f) => { if (!f) return; toast("Saving your photo…");
     try { const src = await loadImage(f), W = src.width || src.naturalWidth, H = src.height || src.naturalHeight, n = Math.min(W, H), c = document.createElement("canvas"); c.width = c.height = 256;
@@ -69,7 +81,7 @@ export function account(el, nav, _, root) {
     catch (e) { toast("That photo format didn't work. Try a screenshot or a JPEG"); } };
   $("#pp", el).onchange = (e) => setPhoto(e.target.files[0]); $("#pp2", el).onchange = (e) => setPhoto(e.target.files[0]);
   const pr = $("#pprm", el); if (pr) pr.onclick = () => { delete S.account.photo; save(); nav("account"); };
-  $("#aichk", el).onclick = async () => { const A = await import("../ai.js"); const on = await A.checkAI(true); toast(on ? "AI is on (" + S.ai.by + ")" : S.server ? "AI isn't set up on your server yet" : "Add your data server address first"); nav("account"); };
+  $("#aichk", el).onclick = async () => { const A = await import("../ai.js"); const on = await A.checkAI(true); toast(on ? "AI is on (" + S.ai.by + ")" : "AI isn't switched on on the server yet (Advanced → AI setup)"); nav("account"); };
   bindFamily(el, () => nav("account"));
   import("./pro.js").then((M) => M.cloudCard($("#cloudc", el), () => nav("account")));
   $("#wipe", el).onclick = () => { if (confirm("Delete your account and all data on this phone?")) { reset(); location.reload(); } };
@@ -111,4 +123,12 @@ export async function loadImage(f) {
   if (window.createImageBitmap) { try { return await createImageBitmap(f, { imageOrientation: "from-image" }); } catch (e) {} }
   const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
   const img = new Image(); img.src = url; await new Promise((ok, no) => { img.onload = ok; img.onerror = no; }); return img;
+}
+
+// the app's look: Light, Black (gradient) or Space; kept on this phone (and in your backup)
+export function setLook(k) {
+  const h = document.documentElement; h.classList.remove("t-dark", "t-space"); if (k !== "light") h.classList.add("t-" + k);
+  try { localStorage.setItem("sc.look", k); } catch (e) {}
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = k === "light" ? "#FFFFFF" : "#000000";
+  S.look = k; save();
 }

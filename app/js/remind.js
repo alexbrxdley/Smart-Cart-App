@@ -53,7 +53,7 @@ export function remindersSheet(after) {
     <button class="btn ghost" id="cal">${icon("calendar", 18)} Add my shop & cook times to my calendar</button>
     <p class="small muted">Works on every phone: your calendar app alerts you before each grocery run and cooking time, every week.</p>
     <button class="btn ghost" id="push">${icon("server", 18)} ${n.push ? "Push reminders are on" : "Turn on push reminders"}</button>
-    <p class="small muted">Push reminders arrive even when Smart Cart is closed. They need your data server (see the README; free) and, on iPhone, Smart Cart added to your Home Screen.</p>`, (sh) => {
+    <p class="small muted">Push reminders arrive even when Smart Cart is closed. On iPhone they need Smart Cart added to your Home Screen (Share → Add to Home Screen) until the App Store app is out.</p>`, (sh) => {
     const done = async () => { save(); await sync(); after && after(); };
     $("#on", sh).onchange = async (e) => { n.on = e.target.checked; if (n.on) await permission(); done(); };
     $$("[data-k]", sh).forEach((c) => c.onchange = () => { n.kinds[c.dataset.k] = c.checked; done(); });

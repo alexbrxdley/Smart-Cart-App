@@ -1,5 +1,5 @@
 // The app shell: welcome and setup for new people, then five tabs.
-import { S, $, $$ } from "./core.js";
+import { S, $, $$, save } from "./core.js";
 import { icon } from "./icons.js";
 import { welcome } from "./onboarding.js";
 import { today } from "./screens/today.js";
@@ -39,6 +39,9 @@ window.addEventListener("hashchange", () => { if (S.account && !S.signedOut && l
 
 import { signIn } from "./onboarding.js";
 const done = () => { root.innerHTML = ""; go("today"); };
+// signed in to your Smart Cart account but this phone's copy lost its local account details (an older version, a
+// restore): rebuild them from the account, so you're never asked to make an account again
+if (!S.account && S.cloud && S.cloud.token && S.answers) { const me = S.cloud.me || {}; S.account = { name: me.name || (S.answers.members && S.answers.members[0] && S.answers.members[0].name) || "", email: me.email || "", created: Date.now() }; S.signedOut = false; save(); }
 if (S.account && !S.signedOut) { openLink();
   import("./smart.js").then((Sm) => Sm.onOpen()).catch(() => {});
   import("./native.js").then((Nt) => Nt.listenLinks(() => import("./notify.js").then((N) => N.sync()).catch(() => {})));
@@ -59,3 +62,6 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 // offline: say so, and keep working from what's saved on the phone
 const net = () => document.body.classList.toggle("offline", !navigator.onLine);
 window.addEventListener("online", net); window.addEventListener("offline", net); net();
+
+// the look from your backup (a new phone, or after signing in): put on once, then kept on this phone
+try { if (S.look && !localStorage.getItem("sc.look")) import("./screens/account.js").then((A) => A.setLook(S.look)); } catch (e) {}

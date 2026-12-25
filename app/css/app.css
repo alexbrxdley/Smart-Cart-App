@@ -215,7 +215,7 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; }
 .zipl { display: block; font-size: 13px; font-weight: 700; } .zipl input { margin-top: 6px; }
 .opt.store.near { border-color: #BFE3CC; }
 .near { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; } .near > span:nth-child(2) { flex: 1; min-width: 0; } .near b { font-size: 14px; } .near em { display: block; font-style: normal; font-size: 12px; color: var(--muted); } .near.mine b:first-child { color: var(--green-d); }
-.btn.file { display: flex; justify-content: center; cursor: pointer; }
+.btn.file { display: flex; justify-content: center; align-items: center; gap: 8px; cursor: pointer; }
 .rlines { margin: 6px 0 12px; } .rl { padding: 8px 0; border-bottom: 1px solid var(--line); } .rl-t { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; } .rl-t code { flex: 1; font-size: 12.5px; background: var(--surface); padding: 4px 6px; border-radius: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rl-t input { width: 84px; padding: 7px 8px; border-radius: 9px; border: 1.5px solid var(--line); font: inherit; text-align: right; } .rl select { width: 100%; padding: 8px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; font: inherit; font-size: 13px; }
 body.searching .sticky-cta { display: none; }
@@ -415,7 +415,7 @@ h2.sec { font-size: 19px; margin: 22px 0 8px; }
 .row2 .round { flex: none; width: 46px; height: 46px; }
 .approx { display: block; font-size: 11px; color: var(--muted); font-weight: 500; }
 .ins { display: flex; gap: 10px; align-items: flex-start; background: #FFF8E6; border-radius: 14px; padding: 10px 12px; } .ins .ic { color: #C98A16; margin-top: 2px; } .ins b { display: block; font-size: 13px; } .ins em { display: block; font-style: normal; font-size: 12px; color: var(--muted); } #xins .insights { margin: 10px 0; gap: 8px; }
-.dayrow.on { grid-template-columns: 44px 1fr 50px 104px; gap: 8px; } .dayrow .tsel { width: 104px !important; padding: 6px 2px !important; font-size: 12.5px; min-width: 0; }
+.dayrow.on { grid-template-columns: 44px 1fr 46px 112px; gap: 6px; } .dayrow .tsel { width: 112px !important; padding: 6px 4px !important; font-size: 12.5px; min-width: 0; }
 .top-r { display: flex; gap: 8px; align-items: center; }
 .bell { position: relative; width: 40px; height: 40px; } .dotn { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--tomato); color: #fff; font-size: 11px; font-style: normal; font-weight: 800; display: grid; place-items: center; padding: 0 4px; }
 .week .card-h b { display: inline-flex; align-items: center; gap: 6px; }
@@ -649,3 +649,24 @@ body.offline::before { content: "Offline: showing what's saved on this phone"; p
 @keyframes spFade { to { opacity: 1; } }
 @keyframes spPop { to { opacity: 1; transform: none; } }
 @keyframes spName { to { opacity: 1; transform: none; } }
+
+/* Account → Advanced: the owner's settings, folded away from everyone else */
+details.adv > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+details.adv > summary::-webkit-details-marker { display: none; }
+details.adv > summary b { display: flex; align-items: center; gap: 6px; }
+details.adv[open] > summary { margin-bottom: 10px; }
+details.adv .adv-in { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+/* the sticky checkout bar on the list, in the dark looks */
+html.t-dark .sticky-cta, html.t-space .sticky-cta { background: #F1F5F2; color: #111; }
+html.t-dark .k3d-tag, html.t-space .k3d-tag, html.t-dark .cmpbar, html.t-space .cmpbar, html.t-dark body.offline::before, html.t-space body.offline::before { background: #F1F5F2; color: #111; }
+textarea { width: 100%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 12px; padding: 12px; font: inherit; font-size: 16px; }
+textarea::placeholder, input::placeholder { color: var(--muted); }
+
+/* Log food: the three ways, and the portion picker */
+.logways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.lw { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); text-align: center; }
+.lw b { font-size: 13.5px; } .lw em { font-style: normal; font-size: 11px; color: var(--muted); }
+.lw.on { border-color: var(--green); background: var(--mint); } .lw.on svg { color: var(--green-d); }
+.portions { margin: 8px 0; } .portions button { font-size: 16px; font-weight: 800; }
+.big-n { font-size: 20px; font-weight: 800; text-align: center; margin: 8px 0 12px; }
+.pick h3 { margin: 6px 0; } .dish-ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--mint); color: var(--green-d); flex: none; }

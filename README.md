@@ -8,6 +8,17 @@ Folders: `app/` is the app (what the App Store and Google Play versions are buil
 
 To update it: change files in this folder, then in GitHub Desktop click **Commit**, then **Push origin**. Cloudflare publishes it in about a minute.
 
+## What's new in version 11
+
+- **Your account stays put.** The account you make during setup is now a real Smart Cart account on the server (not just on
+  one phone), so you stay signed in, and signing in on another phone, the Home Screen app or after reinstalling brings
+  everything back. Sign-ins last a year and renew every time you open the app.
+- **Log food three ways:** *What I had* (dishes like "chicken parm with pasta", plus every food, brand and restaurant
+  item), *Scan it* (opens the barcode camera), and *I cooked it* (the recipes on your plan first, then pick ¼, ½, ¾, 1,
+  1½ or 2 plates). Photo, describe-it and "Again" are still there.
+- **Looks:** Light, Black (gradient black) and Space (a starfield scene), in Account → Appearance.
+- Clearer messages when something can't be reached, and AI, data server and store logos tucked into Account → Advanced.
+
 ## What's new in version 10
 
 - **smart-cart-app.com.** A landing page with the big lime S drawing itself, the App Store and Google Play buttons (Coming soon until the store links are added) and **Log in** at the top right. Logging in shows your Smart Cart on any computer: today's calories and macros, your list and the cheapest way to shop it, your next grocery run, your budget, recent runs and this week's meals, updated from the app every minute.

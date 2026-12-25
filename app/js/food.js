@@ -128,24 +128,97 @@ function meta(f) {
 }
 
 // ---------------------------------------------------------------- "log food" (used on Today and Progress)
+// Three easy ways, biggest first: say what you had (a dish like "chicken parm with pasta", or any food or brand), scan a
+// barcode, or pick a Smart Cart recipe you cooked and say how much of it you ate (half a plate, a plate, one and a half).
+// Plus a photo, describing it in words, and "again" for things you've had before. Every one asks how much.
+const PORTIONS = [[0.25, "¼"], [0.5, "½"], [0.75, "¾"], [1, "1"], [1.5, "1½"], [2, "2"]];
+function portionRow(id, sel = 1) { return `<div class="seg portions" id="${id}">${PORTIONS.map(([v, l]) => `<button data-p="${v}" class="${v === sel ? "on" : ""}">${l}</button>`).join("")}</div>`; }
+function bindPortions(box, id, onChange) { let v = 1; $$(`#${id} button`, box).forEach((b) => b.onclick = () => { v = +b.dataset.p; $$(`#${id} button`, box).forEach((x) => x.classList.toggle("on", x === b)); onChange && onChange(v); }); return () => v; }
+// the recipes you'd most likely have eaten: today's plan first, then the rest of this week's, then the ones you cook most
+function likelyRecipes() {
+  const out = [], seen = new Set(), add = (r, why) => { if (r && !seen.has(r.id)) { seen.add(r.id); out.push({ r, why }); } };
+  const DOW = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], d = DOW[new Date().getDay()];
+  const week = (S.plan && S.plan.week) || [], td = week.find((x) => x.day === d);
+  if (td) for (const m of ["breakfast", "lunch", "dinner", "snack"]) if (td.meals && td.meals[m]) add(RECIPES.find((r) => r.id === td.meals[m]), "planned for " + m + " today");
+  const yd = week.find((x) => x.day === DOW[(new Date().getDay() + 6) % 7]);
+  if (yd) for (const m of ["dinner", "lunch"]) if (yd.meals && yd.meals[m]) add(RECIPES.find((r) => r.id === yd.meals[m]), "yesterday's " + m + " (leftovers?)");
+  for (const x of week) for (const m of Object.keys(x.meals || {})) add(RECIPES.find((r) => r.id === x.meals[m]), "on this week's plan");
+  const n = {}; for (const e of S.log) if (e.recipe) n[e.recipe] = (n[e.recipe] || 0) + 1;
+  Object.keys(n).sort((a, b) => n[b] - n[a]).forEach((id) => add(RECIPES.find((r) => r.id === id), "you've had it " + n[id] + "×"));
+  return out;
+}
 export function logSheet(after, meal) {
   sheet(`<h3>Log food</h3><div class="seg" id="lm">${["breakfast", "lunch", "dinner", "snack"].map((m) => `<button data-m="${m}" class="${(meal || mealNow()) === m ? "on" : ""}">${m[0].toUpperCase() + m.slice(1)}</button>`).join("")}</div>
-    <div class="snaprow"><button class="btn" id="lsnap">${icon("camera", 18)} Snap a photo</button><button class="btn ghost" id="ldesc">${icon("sparkles", 16)} Describe it</button></div>
-    <div id="fs"></div><div id="recent"></div><h3>A serving of a recipe</h3><input class="search" id="fq" placeholder="Search recipes"><div id="fl" class="list"></div>`, (sh, close) => {
+    <div class="logways">
+      <button class="lw on" data-w="what">${icon("search", 22)}<b>What I had</b><em>a dish or any food</em></button>
+      <button class="lw" data-w="scan">${icon("scan-barcode", 22)}<b>Scan it</b><em>the barcode</em></button>
+      <button class="lw" data-w="cooked">${icon("chef-hat", 22)}<b>I cooked it</b><em>a Smart Cart recipe</em></button>
+    </div>
+    <div id="lwbox"></div>
+    <div class="snaprow"><button class="btn ghost" id="lsnap">${icon("camera", 18)} Snap a photo</button><button class="btn ghost" id="ldesc">${icon("sparkles", 16)} Describe it</button></div>
+    <div id="recent"></div>`, (sh, close) => {
     let m = meal || mealNow(); $$("#lm button", sh).forEach((b) => b.onclick = () => { m = b.dataset.m; $$("#lm button", sh).forEach((x) => x.classList.toggle("on", x === b)); });
     const done = () => { close(); after && after(); };
+    const logged = (e) => { e.meal = m; save(); toast(`Logged ${Math.round(e.kcal)} kcal · ${Math.round(e.protein || 0)} g protein`); done(); };
     $("#lsnap", sh).onclick = () => { close(); import("./screens/meal.js").then((M) => M.mealSnap(after, { meal: m })); };
-    $("#ldesc", sh).onclick = () => { close(); import("./screens/meal.js").then((M) => M.mealSnap(after, { meal: m })); };
-    searchUI($("#fs", sh), { placeholder: "Search any food, brand or restaurant item", after: () => { const e = S.log[S.log.length - 1]; if (e) { e.meal = m; save(); } done(); } });
-    const recent = []; for (let i = S.log.length - 1; i >= 0 && recent.length < 5; i--) { const e = S.log[i]; if (!recent.find((x) => x.name === e.name)) recent.push(e); }
-    if (recent.length) { $("#recent", sh).innerHTML = `<h3>Again</h3>` + recent.map((e, i) => `<button class="meal" data-r="${i}">${e.recipe ? recipePic(RECIPES.find((r) => r.id === e.recipe) || { ing: [] }) : pic({ art: e.art, img: e.img, name: e.name })}<span><b>${esc(e.name)}</b><em>${Math.round(e.kcal)} kcal · ${Math.round(e.protein)} g protein</em></span>${icon("plus", 18)}</button>`).join("");
-      $$("[data-r]", sh).forEach((b) => b.onclick = () => { const e = Object.assign({}, recent[+b.dataset.r], { day: today(), meal: m }); S.log.push(e); save(); toast("Logged " + Math.round(e.kcal) + " kcal"); done(); }); }
-    const draw = (v = "") => {
-      const rs = RECIPES.filter((r) => r.name.toLowerCase().includes(v)).slice(0, 6);
-      $("#fl", sh).innerHTML = rs.map((r) => `<button class="meal" data-rc="${r.id}">${recipePic(r)}<span><b>${esc(r.name)}</b><em>1 serving · ${Math.round(recipeInfo(r).per.kcal)} kcal · ${Math.round(recipeInfo(r).per.protein)} g protein</em></span>${icon("plus", 18)}</button>`).join("");
-      $$("[data-rc]", sh).forEach((b) => b.onclick = () => { const e = logRecipe(RECIPES.find((r) => r.id === b.dataset.rc)); e.meal = m; save(); toast("Logged " + Math.round(e.kcal) + " kcal"); done(); });
+    $("#ldesc", sh).onclick = () => { close(); import("./screens/meal.js").then((M) => M.mealSnap(after, { meal: m, describe: true })); };
+    const box = $("#lwbox", sh);
+    // 1. what I had: dishes ("chicken parm with pasta") first, then every food, brand and restaurant item
+    const what = async () => {
+      const { DISHES } = await import("./data/dishes.js");
+      box.innerHTML = `<div id="dsh"></div><div id="dl" class="list"></div>`;
+      searchUI($("#dsh", box), { placeholder: "What did you have? e.g. chicken parm with pasta", after: () => { const e = S.log[S.log.length - 1]; if (e) { e.meal = m; save(); } done(); } });
+      const q = $("#fsq", box), dl = $("#dl", box); q.after(dl);          // (dishes first, right under the box)
+      const drawD = () => {
+        const v = q.value.trim().toLowerCase(), words = v.split(/\s+/).filter((w) => w.length > 1 && !["with", "and", "the", "of", "a"].includes(w));
+        const hits = !words.length ? [] : DISHES.map((d) => { const t = (d[0] + " " + d[6]).toLowerCase(); const sc = words.filter((w) => t.includes(w)).length; return { d, sc }; })
+          .filter((x) => x.sc >= Math.max(1, Math.ceil(words.length * 0.6))).sort((a, b) => b.sc - a.sc).slice(0, 5);
+        dl.innerHTML = hits.length ? `<h3>Dishes</h3>` + hits.map(({ d }, i) => `<button class="meal" data-d="${i}"><span class="dish-ic">${icon("utensils", 18)}</span><span><b>${esc(d[0])}</b><em>${esc(d[1])} · ${d[2]} kcal · ${d[3]} g protein</em></span>${icon("plus", 18)}</button>`).join("") : "";
+        $$("[data-d]", dl).forEach((b) => b.onclick = () => dishSheet(hits[+b.dataset.d].d));
+      };
+      q.addEventListener("input", drawD); setTimeout(() => q.focus(), 250);
     };
-    $("#fq", sh).oninput = (e) => draw(e.target.value.toLowerCase()); draw();
+    // a dish: how much of it?
+    const dishSheet = (d) => {
+      box.innerHTML = `<div class="pick"><button class="link small" id="bk">${icon("chevron-left", 14)} Back</button><h3>${esc(d[0])}</h3>
+        <p class="small muted">${esc(d[1][0].toUpperCase() + d[1].slice(1))} is about ${d[2]} kcal · ${d[3]} g protein · ${d[4]} g carbs · ${d[5]} g fat (typical portion; yours can differ).</p>
+        <p class="small"><b>How much did you have?</b> (portions of ${esc(d[1])})</p>${portionRow("dp")}<p class="big-n" id="dn"></p>
+        <button class="btn big" id="dgo">${icon("plus", 18)} Log it</button></div>`;
+      const show = (k) => { $("#dn", box).textContent = `${Math.round(d[2] * k)} kcal · ${Math.round(d[3] * k)} g protein`; };
+      const get = bindPortions(box, "dp", show); show(1);
+      $("#bk", box).onclick = what;
+      $("#dgo", box).onclick = () => { const k = get(); const e = { day: today(), name: d[0], kcal: d[2] * k, protein: d[3] * k, carbs: d[4] * k, fat: d[5] * k, sugar: 0, fiber: 0, sodium: 0, amount: k === 1 ? d[1] : /^1 /.test(d[1]) ? PORTIONS.find((x) => x[0] === k)[1] + d[1].slice(1) : PORTIONS.find((x) => x[0] === k)[1] + " × " + d[1], src: "dish", t: Date.now() }; S.log.push(e); logged(e); };
+    };
+    // 2. scan: the camera reads the barcode, and the food opens with "how much did you eat?" and Log it
+    const scanIt = () => { close(); import("./screens/scan.js").then((Sc) => { Sc.wantBarcode(); const t = document.querySelector('nav.tabs [data-t="scan"]'); t && t.click(); setTimeout(() => { const b = document.getElementById("start"); b && b.click(); }, 350); }); };
+    // 3. I cooked it: a Smart Cart recipe, and how much of it you ate
+    const cooked = () => {
+      const L = likelyRecipes();
+      box.innerHTML = `<input class="search" id="rq" placeholder="Find a recipe" autocomplete="off"><div id="rl" class="list"></div>`;
+      const draw = (v = "") => {
+        const list = v ? RECIPES.filter((r) => r.name.toLowerCase().includes(v)).slice(0, 8).map((r) => ({ r, why: "" })) : (L.length ? L.slice(0, 8) : RECIPES.slice(0, 6).map((r) => ({ r, why: "" })));
+        $("#rl", box).innerHTML = (!v && L.length ? `<h3>From your week</h3>` : "") + list.map(({ r, why }, i) => `<button class="meal" data-rc="${r.id}">${recipePic(r)}<span><b>${esc(r.name)}</b><em>${why ? esc(why) + " · " : ""}1 plate ${Math.round(recipeInfo(r).per.kcal)} kcal · ${Math.round(recipeInfo(r).per.protein)} g protein</em></span>${icon("chevron-right", 18)}</button>`).join("") || `<p class="small muted">No recipe by that name.</p>`;
+        $$("[data-rc]", box).forEach((b) => b.onclick = () => plate(RECIPES.find((r) => r.id === b.dataset.rc)));
+      };
+      $("#rq", box).oninput = (e) => draw(e.target.value.trim().toLowerCase()); draw();
+    };
+    const plate = (r) => {
+      const per = recipeInfo(r).per;
+      box.innerHTML = `<div class="pick"><button class="link small" id="bk">${icon("chevron-left", 14)} Back</button><div class="row gap">${recipePic(r)}<h3 style="margin:0">${esc(r.name)}</h3></div>
+        <p class="small"><b>How much did you eat?</b> (plates: one plate is one serving of the recipe)</p>${portionRow("rp")}<p class="big-n" id="rn"></p>
+        <button class="btn big" id="rgo">${icon("plus", 18)} Log it</button></div>`;
+      const show = (k) => { $("#rn", box).textContent = `${Math.round(per.kcal * k)} kcal · ${Math.round(per.protein * k)} g protein`; };
+      const get = bindPortions(box, "rp", show); show(1);
+      $("#bk", box).onclick = cooked;
+      $("#rgo", box).onclick = () => { const k = get(); const e = logRecipe(r, k); e.amount = (k === 1 ? "1 plate" : PORTIONS.find((x) => x[0] === k)[1] + " plate" + (k > 1 ? "s" : "")); logged(e); };
+    };
+    const WAYS = { what, scan: scanIt, cooked };
+    $$(".lw", sh).forEach((b) => b.onclick = () => { $$(".lw", sh).forEach((x) => x.classList.toggle("on", x === b)); WAYS[b.dataset.w](); });
+    what();
+    // again: what you've had lately, one tap
+    const recent = []; for (let i = S.log.length - 1; i >= 0 && recent.length < 5; i--) { const e = S.log[i]; if (!recent.find((x) => x.name === e.name)) recent.push(e); }
+    if (recent.length) { $("#recent", sh).innerHTML = `<h3>Again</h3>` + recent.map((e, i) => `<button class="meal" data-r="${i}">${e.recipe ? recipePic(RECIPES.find((r) => r.id === e.recipe) || { ing: [] }) : pic({ art: e.art, img: e.img, name: e.name })}<span><b>${esc(e.name)}</b><em>${e.amount ? esc(e.amount) + " · " : ""}${Math.round(e.kcal)} kcal · ${Math.round(e.protein)} g protein</em></span>${icon("plus", 18)}</button>`).join("");
+      $$("[data-r]", sh).forEach((b) => b.onclick = () => { const e = Object.assign({}, recent[+b.dataset.r], { day: today(), t: Date.now() }); delete e.img; S.log.push(e); logged(e); }); }
   });
 }
 

@@ -107,7 +107,7 @@ async function sha(s) { return [...new Uint8Array(await crypto.subtle.digest("SH
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 const sha256 = async (s) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
 const uidOf = (email) => sha256("cc-user:" + String(email).trim().toLowerCase());
-const DAY = 864e5, SESS = { expirationTtl: 90 * 86400 };
+const DAY = 864e5, SESS = { expirationTtl: 365 * 86400 };   // a year, renewed each time the app opens (/me): you stay signed in
 async function session(req, env) { const t = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""); if (!/^[0-9a-f]{40,}$/.test(t)) return null; const uid = await env.CC_KV.get("sess:" + t); if (!uid) return null; const u = JSON.parse(await env.CC_KV.get("user:" + uid) || "null"); return u ? { uid, u, t } : null; }
 const proOf = (u) => { const until = Math.max(u.proUntil || 0, u.bonusUntil || 0), active = u.subStatus === "active" || u.subStatus === "trialing" || until > Date.now(); return { active, until: until || null, plan: u.plan || (until ? "bonus" : null), sub: u.subStatus || null }; };
 const pub = (u) => ({ email: u.email, name: u.name, created: u.created, pro: proOf(u), ref: u.ref, refCount: u.refCount || 0 });
@@ -132,7 +132,7 @@ async function account(p, req, env) {
     u.salt = hex(crypto.getRandomValues(new Uint8Array(16))); u.h = await sha256(u.salt + b.key); await putU(uid, u); await K.delete("reset:" + uid); const t = hex(crypto.getRandomValues(new Uint8Array(24))); await K.put("sess:" + t, uid, SESS); return [{ token: t, me: pub(u) }]; }
   const me = await session(req, env); if (!me) return [{ error: "Sign in again" }, 401];
   if (p === "/auth/logout") { await K.delete("sess:" + me.t); return [{ ok: true }]; }
-  if (p === "/me") return [pub(me.u)];
+  if (p === "/me") { await K.put("sess:" + me.t, me.uid, SESS); return [pub(me.u)]; }
   if (p === "/auth/delete") { await K.delete("data:" + me.uid); await K.delete("ref:" + me.u.ref); await K.delete("user:" + me.uid); await K.delete("sess:" + me.t); return [{ ok: true }]; }
   if (p === "/sync") { if (req.method === "GET") { const d = await K.get("data:" + me.uid); return [d ? JSON.parse(d) : { state: null, at: 0 }]; }
     const body = JSON.stringify({ state: b.state, at: +b.at || Date.now() }); if (body.length > 20e6) return [{ error: "too big" }, 413]; await K.put("data:" + me.uid, body); return [{ ok: true, at: +b.at || Date.now() }]; }

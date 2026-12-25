@@ -10,6 +10,7 @@ import { startScanner } from "../scanner.js";
 import { logRun, addPicker } from "../receipt.js";
 
 let cam = null, mode = "code";
+export function wantBarcode() { mode = "code"; }   // "Log food → Scan it" opens the Barcode scanner straight away
 export function stopScan() { if (cam) { cam.stop(); cam = null; } }
 
 export function scan(el, nav, s) {

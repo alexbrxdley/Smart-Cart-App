@@ -116,7 +116,7 @@ export async function sync() {
 }
 // web push through your data server (so reminders arrive with the app closed)
 export async function enablePush() {
-  if (!S.server) return "Set up your data server first (Account → Data server).";
+  if (!S.server) return "Smart Cart can't be reached right now. Try again in a moment.";
   if (!("PushManager" in window)) return "This browser can't receive push. On iPhone, add Smart Cart to your Home Screen first (Share → Add to Home Screen), then open it from there.";
   if ((await permission()) !== "granted") return "Notifications are blocked for this site. Allow them in your browser settings.";
   try { const { key } = await api("/push/key"); const reg = await navigator.serviceWorker.ready;

@@ -1,0 +1,65 @@
+/* Smart Cart's looks (Account → Appearance): Light (the default), Black (a black gradient) and Space (a slowly drifting
+   starfield and nebula behind glass cards). The class is put on <html> before anything is drawn (index.html), so there's
+   no white flash. Barcodes, QR codes, store cards and Nutrition Facts labels stay white in every look: scanners and
+   people read them that way. */
+
+html.t-dark, html.t-space {
+  --ink: #F1F5F2; --muted: #9AA8A0; --line: rgba(255,255,255,.1); --bg: transparent; --surface: rgba(255,255,255,.07);
+  --mint: rgba(82,189,74,.16); --green-d: #7CD67F; --glass: rgba(24,26,25,.82); --glass-b: rgba(255,255,255,.1);
+  color-scheme: dark;
+}
+html.t-dark { background: #000; }
+html.t-dark body { background: linear-gradient(180deg, #2C2C2C 0%, #0B0B0B 45%, #000 100%) fixed; }
+html.t-space { background: #03040A; --glass: rgba(18,22,40,.62); --glass-b: rgba(170,190,255,.16); --muted: #A3ACC6; }
+html.t-space body { background: transparent; }
+
+/* the scene: stars in three layers at different depths (the far ones barely move), a soft nebula, and a horizon glow */
+html.t-space body::before { content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background: radial-gradient(60% 40% at 80% 10%, rgba(126,87,255,.28), transparent 70%), radial-gradient(70% 45% at 10% 35%, rgba(39,140,255,.22), transparent 70%),
+    radial-gradient(90% 40% at 50% 110%, rgba(82,189,74,.28), transparent 70%), linear-gradient(180deg, #050716 0%, #070B1F 50%, #04050C 100%); }
+html.t-space body::after { content: ""; position: fixed; inset: -50% 0 0 -50%; width: 200%; height: 200%; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(1.2px 1.2px at 20px 30px, #fff, transparent), radial-gradient(1px 1px at 90px 120px, rgba(255,255,255,.8), transparent),
+    radial-gradient(1.6px 1.6px at 160px 60px, #DCE6FF, transparent), radial-gradient(1px 1px at 230px 170px, rgba(255,255,255,.7), transparent),
+    radial-gradient(1.3px 1.3px at 300px 40px, #fff, transparent), radial-gradient(.8px .8px at 60px 200px, rgba(255,255,255,.6), transparent);
+  background-size: 320px 240px; opacity: .75; animation: scDrift 160s linear infinite; }
+@keyframes scDrift { to { transform: translate(320px, 240px); } }
+@media (prefers-reduced-motion: reduce) { html.t-space body::after { animation: none; } }
+
+/* surfaces: dark glass instead of white */
+html.t-dark .card, html.t-dark .rcard, html.t-dark .rc2, html.t-dark .opt, html.t-dark .tag, html.t-dark .daychip, html.t-dark .note-card, html.t-dark .spot.on,
+html.t-dark .coach, html.t-dark .ichip, html.t-dark .mkt, html.t-dark .board, html.t-dark .cpn, html.t-dark .ins, html.t-dark .src, html.t-dark .cko-card,
+html.t-dark .step-head, html.t-dark button.coupon, html.t-dark .cookmode, html.t-dark .cm-timer, html.t-dark .wave, html.t-dark .k-shop .tl-i, html.t-dark .pp .round,
+html.t-space .card, html.t-space .rcard, html.t-space .rc2, html.t-space .opt, html.t-space .tag, html.t-space .daychip, html.t-space .note-card, html.t-space .spot.on,
+html.t-space .coach, html.t-space .ichip, html.t-space .mkt, html.t-space .board, html.t-space .cpn, html.t-space .ins, html.t-space .src, html.t-space .cko-card,
+html.t-space .step-head, html.t-space button.coupon, html.t-space .cookmode, html.t-space .cm-timer, html.t-space .wave, html.t-space .k-shop .tl-i, html.t-space .pp .round {
+  background: var(--glass) !important; border-color: var(--glass-b) !important; color: var(--ink); box-shadow: none; }
+html.t-space .card { box-shadow: 0 10px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08); }
+html.t-dark .sheet, html.t-space .sheet { background: #141615; color: var(--ink); }
+html.t-space .sheet { background: rgba(14,18,34,.96); border-top: 1px solid var(--glass-b); }
+html.t-dark .tabs, html.t-space .tabs { background: rgba(12,13,12,.9); border-top-color: var(--line); }
+html.t-space .tabs { background: rgba(8,11,26,.82); }
+html.t-dark .tab.scan span, html.t-space .tab.scan span { border-color: #0E0F0E; }
+html.t-dark .seg button.on, html.t-space .seg button.on, html.t-dark .opt.on .oi, html.t-space .opt.on .oi { background: rgba(255,255,255,.16); color: var(--ink); }
+html.t-dark .bar, html.t-space .bar, html.t-dark .ring-bg, html.t-space .ring-bg { background: rgba(255,255,255,.1); stroke: rgba(255,255,255,.12); }
+html.t-dark .dbt td.best, html.t-space .dbt td.best, html.t-dark .pp-row select, html.t-space .pp-row select { background: rgba(255,255,255,.08); color: var(--ink); }
+html.t-dark .welcome, html.t-space .welcome { background: transparent; }
+html.t-dark .round, html.t-space .round { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.12); color: var(--ink); }
+html.t-dark .top .round, html.t-space .top .round { background: rgba(255,255,255,.08) !important; }
+html.t-dark .toast, html.t-space .toast { background: #F1F5F2; color: #111; }
+html.t-dark .sheet-wrap.on, html.t-space .sheet-wrap.on { background: rgba(0,0,0,.6); }
+html.t-dark .card.smart, html.t-space .card.smart { background: linear-gradient(180deg, rgba(82,189,74,.14), var(--glass)) !important; }
+html.t-dark .icon-btn, html.t-space .icon-btn, html.t-dark .x, html.t-space .x { color: var(--muted); }
+/* things that stay white in every look (people and scanners read them as printed) */
+html.t-dark .qr, html.t-dark .wc-code, html.t-dark .cardfull, html.t-dark .nf, html.t-dark .sbadge.logo, html.t-dark .sbadge.img,
+html.t-space .qr, html.t-space .wc-code, html.t-space .cardfull, html.t-space .nf, html.t-space .sbadge.logo, html.t-space .sbadge.img { color: #111; }
+
+/* Account → Appearance: three swatches */
+.looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+.look { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.look i { width: 100%; aspect-ratio: 3 / 4; border-radius: 14px; border: 2px solid var(--line); display: block; position: relative; overflow: hidden; }
+.look.on i { border-color: var(--green); box-shadow: 0 0 0 3px rgba(47,158,95,.25); }
+.look i::after { content: ""; position: absolute; left: 12%; right: 12%; top: 18%; height: 26%; border-radius: 8px; background: rgba(255,255,255,.85); }
+.look .l-light { background: linear-gradient(180deg, #fff, #F2F6F3); } .look .l-light::after { background: #E6ECE8; }
+.look .l-dark { background: linear-gradient(180deg, #2C2C2C, #000); } .look .l-dark::after { background: rgba(255,255,255,.12); }
+.look .l-space { background: radial-gradient(70% 50% at 80% 10%, rgba(126,87,255,.6), transparent 70%), radial-gradient(80% 50% at 50% 110%, rgba(82,189,74,.55), transparent 70%), #050716; }
+.look .l-space::after { background: rgba(140,160,255,.18); border: 1px solid rgba(170,190,255,.3); }

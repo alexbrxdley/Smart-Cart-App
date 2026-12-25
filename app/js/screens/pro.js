@@ -50,7 +50,7 @@ export function accountSheet(after, note) {
 // the account card in Account: backup status, Pro, invite code
 export async function cloudCard(el, redraw) {
   const M = await import("../cloud.js"); if (M.signedIn()) await M.refreshMe(); const me = S.cloud && S.cloud.me;
-  el.innerHTML = !S.server ? `<div class="card-h"><b>${icon("cloud", 18)} Account & backup</b><span class="small muted">needs your server</span></div><p class="small">Add your Smart Cart server below to create an account, back everything up and get Pro.</p>`
+  el.innerHTML = !S.server ? `<div class="card-h"><b>${icon("cloud", 18)} Account & backup</b><span class="small muted">offline</span></div><p class="small">Smart Cart can't be reached right now. Check your connection and try again in a moment.</p>`
     : !me ? `<div class="card-h"><b>${icon("cloud", 18)} Account & backup</b><span class="small bad">not backed up</span></div><p class="small">Right now everything lives only on this phone. Create a free account to back it up, use it on any phone, and try Pro free for 7 days.</p>
       <div class="row gap"><button class="btn" id="cup">Create account</button><button class="btn ghost" id="cin">Sign in</button></div>`
     : `<div class="card-h"><b>${icon("cloud", 18)} ${esc(me.email)}</b><span class="small ${S.cloud.ok === false ? "bad" : "good"}">${S.cloud.ok === false ? "backup failed" : "backed up"}</span></div>

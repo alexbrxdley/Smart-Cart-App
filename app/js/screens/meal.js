@@ -12,7 +12,7 @@ export function mealSnap(after, o = {}) {
     let est = null, photo = null, thumb = null, meal = o.meal || mealNow(), file = null;
     const start = () => {
       box.innerHTML = `<h3>${icon("camera", 20)} Snap a meal</h3>
-        ${A.aiOn() ? "" : `<div class="note-card"><p class="small"><b>AI isn't on yet.</b> Meal photos need AI on your Smart Cart server (free with Cloudflare Workers AI). Account → AI shows how. Until then, search for foods instead.</p></div>`}
+        ${A.aiOn() ? "" : `<div class="note-card"><p class="small"><b>Meal photos aren't available right now.</b> You can still log by searching for foods or describing what you ate. Try a photo again later.</p></div>`}
         <label class="snapbig file${A.aiOn() ? "" : " off"}">${icon("camera", 40)}<b>Take a photo of your food</b><span>Top-down, whole plate in view, good light</span><input type="file" id="mp" accept="image/*" capture="environment" hidden ${A.aiOn() ? "" : "disabled"}></label>
         <label class="btn ghost file${A.aiOn() ? "" : " off"}">${icon("image", 18)} Choose a photo<input type="file" id="mp2" accept="image/*" hidden ${A.aiOn() ? "" : "disabled"}></label>
         <p class="small center muted">or</p><textarea class="search" id="mt" rows="2" placeholder="Describe it: 2 scrambled eggs, a slice of toast with butter, black coffee" ${A.aiOn() ? "" : "disabled"}></textarea>

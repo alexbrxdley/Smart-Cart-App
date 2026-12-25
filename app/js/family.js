@@ -8,7 +8,7 @@ import { S, save, targetsFor, makePlan } from "./core.js";
 
 const base = () => S.server.replace(/\/$/, "");
 async function call(path, body) {
-  if (!S.server) throw new Error("Families need your Smart Cart server. Add it in Account → Data server first.");
+  if (!S.server) throw new Error("Smart Cart can't be reached right now. Check your connection.");
   const r = await fetch(base() + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "The server said no (" + r.status + ")"); return j;
 }
