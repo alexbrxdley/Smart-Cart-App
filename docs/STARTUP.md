@@ -138,6 +138,7 @@ When the app is live in a store, open `index.html`, find `var STORE = { ios: "",
 |---|---|
 | smart-cart-app.com doesn't open | Wait 5 minutes after Part 4. Then check **Workers & Pages → smart-cart → Settings → Domains & Routes** lists `smart-cart-app.com`. |
 | The Cloudflare deploy fails mentioning a "service", or smart-cart-app.com/api/health says "data server isn't connected" | The name on the `"services"` line of `wrangler.jsonc` doesn't match your data server Worker's name. Fix it (Part 3, step 3), then commit and push. |
+| Signing in or making an account says "Accounts aren't switched on", Account says "coming soon" or "not backed up", or smart-cart-app.com/api/health shows `"accounts":false` | The data server has no account storage. Open **Workers & Pages → cartchart-data → Bindings → Add binding → KV namespace**, variable name `CC_KV`, create or pick a namespace (for example `smart-cart`), and click **Add binding** (it redeploys). `/api/health` then shows `"accounts":true`. |
 | Log in on the website says the email and password don't match | Make the account in the app first (Account → Account & backup). The website uses the same one. |
 | The website shows "Nothing backed up yet" | In the app, turn on Account → Account & backup, then change anything so it backs up. |
 | Prices from Kroger, AI, or reminders say "off" | Check the matching key or binding in Part 3 (steps 5 to 7), then open smart-cart-app.com/api/health again. |

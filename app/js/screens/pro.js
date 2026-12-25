@@ -49,7 +49,12 @@ export function accountSheet(after, note) {
 }
 // the account card in Account: backup status, Pro, invite code
 export async function cloudCard(el, redraw) {
-  const M = await import("../cloud.js"); if (M.signedIn()) await M.refreshMe(); const me = S.cloud && S.cloud.me;
+  const M = await import("../cloud.js"); if (M.signedIn()) await M.refreshMe(); else if (S.cloudPending) await M.finishPending(); const me = S.cloud && S.cloud.me;
+  const hl = !me ? await M.health() : null;
+  // the server is up but its account storage isn't switched on yet (data server → Bindings → CC_KV)
+  if (!me && hl && hl.accounts === false) { el.innerHTML = `<div class="card-h"><b>${icon("cloud", 18)} Account & backup</b><span class="small muted">coming soon</span></div><p class="small">Accounts aren't switched on on Smart Cart's server yet, so for now everything stays on this phone${S.cloudPending ? `. Your account (${esc(S.cloudPending.email)}) is saved here and is made on the server by itself as soon as accounts are on` : ""}.</p>`; return; }
+  if (!me && S.cloudPending) { el.innerHTML = `<div class="card-h"><b>${icon("cloud", 18)} ${esc(S.cloudPending.email)}</b><span class="small muted">waiting</span></div><p class="small">Your account is saved on this phone and is set up on the server as soon as Smart Cart can be reached.</p><button class="btn ghost" id="cretry">Try again now</button>`;
+    $("#cretry", el).onclick = async () => { await M.finishPending(); if (!(S.cloud && S.cloud.me)) toast("Still can't reach Smart Cart. It tries again by itself"); redraw(); }; return; }
   el.innerHTML = !S.server ? `<div class="card-h"><b>${icon("cloud", 18)} Account & backup</b><span class="small muted">offline</span></div><p class="small">Smart Cart can't be reached right now. Check your connection and try again in a moment.</p>`
     : !me ? `<div class="card-h"><b>${icon("cloud", 18)} Account & backup</b><span class="small bad">not backed up</span></div><p class="small">Right now everything lives only on this phone. Create a free account to back it up, use it on any phone, and try Pro free for 7 days.</p>
       <div class="row gap"><button class="btn" id="cup">Create account</button><button class="btn ghost" id="cin">Sign in</button></div>`

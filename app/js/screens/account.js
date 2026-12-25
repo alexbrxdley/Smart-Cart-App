@@ -1,4 +1,5 @@
 // Account & settings: your answers (each opens its setup question again), data sources, sign out.
+import * as Scene from "../scene.js";
 import { APP, S, save, reset, $, $$, esc, money0, makePlan, toast, storeById, sheet } from "../core.js";
 import { STEPS, flow } from "../onboarding.js";
 import { icon } from "../icons.js";
@@ -20,7 +21,7 @@ export function account(el, nav, _, root) {
       <div class="grow"><b>${esc(a.name)}</b><p class="small muted">${esc(a.email)}</p><div class="row gap"><label class="link small">${a.photo ? "Change photo" : "Add a profile photo"}<input type="file" id="pp2" accept="image/*" hidden></label>${a.photo ? `<button class="link small bad" id="pprm">Remove</button>` : ""}</div></div></section>
     <section class="card" id="cloudc"></section>
     <section class="card"><div class="card-h"><b>${icon("sparkles", 18)} Appearance</b></div>
-      <div class="looks">${[["light", "Light"], ["dark", "Black"], ["space", "Space"]].map(([k, l]) => `<button class="look${(localStorage.getItem("sc.look") || "light") === k ? " on" : ""}" data-look="${k}"><i class="l-${k}"></i>${l}</button>`).join("")}</div></section>
+      <div class="looks">${[["light", "Light"], ["dark", "Black"], ["spatial", "Spatial"]].map(([k, l]) => `<button class="look${(localStorage.getItem("sc.look") || "light") === k ? " on" : ""}" data-look="${k}"><i class="l-${k}"></i>${l}</button>`).join("")}</div></section>
     <section class="card"><div class="card-h"><b>${icon("sparkles", 18)} AI</b><span class="small ${S.ai && S.ai.on ? "good" : "muted"}">${S.ai && S.ai.on ? "on" : "not available right now"}</span></div>
       <p class="small">AI powers meal photos (calories from a picture), describing meals in words, the fridge scan's best reading and AI recipes from what you have. Your photos go only to the AI service, never anywhere else.</p></section>
     <section class="card"><div class="card-h"><b>Your plan</b></div><p>${planSentence()}</p></section>
@@ -125,9 +126,12 @@ export async function loadImage(f) {
   const img = new Image(); img.src = url; await new Promise((ok, no) => { img.onload = ok; img.onerror = no; }); return img;
 }
 
-// the app's look: Light, Black (gradient) or Space; kept on this phone (and in your backup)
+// the app's look: Light, Black (gradient) or Spatial (the 3D logo that tilts with the phone); kept on this phone (and in
+// your backup)
 export function setLook(k) {
-  const h = document.documentElement; h.classList.remove("t-dark", "t-space"); if (k !== "light") h.classList.add("t-" + k);
+  if (k === "space") k = "spatial";
+  const h = document.documentElement; h.classList.remove("t-dark", "t-space", "t-spatial"); if (k !== "light") h.classList.add("t-" + k);
+  if (k === "spatial") { Scene.askMotion(); Scene.start(); } else Scene.stop();   // (asked right in the tap: iPhones need that)
   try { localStorage.setItem("sc.look", k); } catch (e) {}
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = k === "light" ? "#FFFFFF" : "#000000";
   S.look = k; save();

@@ -62,7 +62,7 @@ export function signIn(root, onDone) {
       if (S.account && S.account.email === em && S.account.pw && !/match/i.test(e.message)) {
         if (await checkPassword(pw, S.account.pw)) { S.signedOut = false; save(); onDone(); return; }
       }
-      tries++; err.textContent = /match/i.test(e.message) ? "That email and password don't match a Smart Cart account." + (tries >= 3 ? " Check caps lock, or tap Forgot your password." : "") : "Couldn't reach Smart Cart: " + e.message; err.hidden = false;
+      tries++; err.textContent = /match/i.test(e.message) ? "That email and password don't match a Smart Cart account." + (tries >= 3 ? " Check caps lock, or tap Forgot your password." : "") : e.message; err.hidden = false;
     } };
   $("#ok", root).onclick = go; $("#pw", root).onkeydown = (e) => { if (e.key === "Enter") go(); };
   $("#forgot", root).onclick = () => import("./screens/pro.js").then((P) => P.accountSheet(() => onDone(), "Reset your password with a code we email you."));

@@ -15,7 +15,9 @@ async function derive(email, pw) {
 async function call(path, body, method) {
   if (!S.server) throw new Error("Smart Cart can't be reached right now. Check your connection.");
   const h = { "Content-Type": "application/json" }; if (S.cloud && S.cloud.token) h.Authorization = "Bearer " + S.cloud.token;
-  const r = await fetch(base() + path, { method: method || (body ? "POST" : "GET"), headers: h, body: body ? JSON.stringify(body) : undefined });
+  let r; try { r = await fetch(base() + path, { method: method || (body ? "POST" : "GET"), headers: h, body: body ? JSON.stringify(body) : undefined }); }
+  catch (e) { throw new Error("Smart Cart can't be reached right now. Check your connection and try again."); }
+  if (r.status === 501) throw new Error("Accounts aren't switched on on Smart Cart's server yet.");
   const j = await r.json().catch(() => ({})); if (r.status === 401 && path !== "/auth/login") { S.cloud = null; save(); } if (!r.ok) throw new Error(j.error || "Server error " + r.status); return j;
 }
 // what's backed up: everything except this phone's own session and caches
@@ -44,7 +46,7 @@ export async function createFromSetup(email, pw, name) {
     S.cloudPending = { email, key, name }; save(); return "pending";
   }
 }
-async function finishPending() {
+export async function finishPending() {
   const p = S.cloudPending; if (!p || signedIn() || !S.server) return;
   try { const r = await call("/auth/signup", { email: p.email, key: p.key, name: p.name }); S.cloud = { token: r.token, me: r.me, at: 0 }; delete S.cloudPending; save(); await push(true); }
   catch (e) { if (/already an account/i.test(e.message)) { try { const r = await call("/auth/login", { email: p.email, key: p.key }); S.cloud = { token: r.token, me: r.me, at: 0 }; delete S.cloudPending; save(); await push(true); } catch (x) {} } }
@@ -73,3 +75,6 @@ export function startSync() {
 export const FREE = { aiPerDay: 5, families: false };
 export function needPro(what, after) { if (!S.proOn || isPro()) return false; import("./screens/pro.js").then((M) => M.paywall(what, after)); return true; }
 export { toast };
+
+// what the data server has switched on (accounts need its CC_KV storage): null when it can't be reached
+export async function health() { if (!S.server) return null; try { const r = await fetch(S.server.replace(/\/$/, "") + "/health", { cache: "no-store" }); return r.ok ? await r.json() : null; } catch (e) { return null; } }

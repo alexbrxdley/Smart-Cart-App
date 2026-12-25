@@ -20,10 +20,10 @@
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=10">
-  <link rel="stylesheet" href="css/themes.css?v=1">
+  <link rel="stylesheet" href="css/app.css?v=11">
+  <link rel="stylesheet" href="css/themes.css?v=2">
   <!-- the look you picked (Account → Appearance), on before anything is drawn -->
-  <script>try { var lk = localStorage.getItem("sc.look"); if (lk === "dark" || lk === "space") { document.documentElement.classList.add("t-" + lk); document.querySelector('meta[name="theme-color"]').content = "#000000"; } } catch (e) {}</script>
+  <script>try { var lk = localStorage.getItem("sc.look"); if (lk === "space") { lk = "spatial"; localStorage.setItem("sc.look", lk); } if (lk === "dark" || lk === "spatial") { document.documentElement.classList.add("t-" + lk); document.querySelector('meta[name="theme-color"]').content = "#000000"; } } catch (e) {}</script>
 </head>
 <body>
   <!-- the opening animation: the lime S drawn piece by piece (css/app.css .splash, assets/splash.svg; once per visit) -->
@@ -37,6 +37,6 @@
   </script>
   <div id="app"></div>
   <script src="vendor/qrcode.js"></script>
-  <script type="module" src="js/app.js?v=10"></script>
+  <script type="module" src="js/app.js?v=11"></script>
 </body>
 </html>

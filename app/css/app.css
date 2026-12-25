@@ -657,8 +657,8 @@ details.adv > summary b { display: flex; align-items: center; gap: 6px; }
 details.adv[open] > summary { margin-bottom: 10px; }
 details.adv .adv-in { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
 /* the sticky checkout bar on the list, in the dark looks */
-html.t-dark .sticky-cta, html.t-space .sticky-cta { background: #F1F5F2; color: #111; }
-html.t-dark .k3d-tag, html.t-space .k3d-tag, html.t-dark .cmpbar, html.t-space .cmpbar, html.t-dark body.offline::before, html.t-space body.offline::before { background: #F1F5F2; color: #111; }
+html.t-dark .sticky-cta, html.t-spatial .sticky-cta { background: #F1F5F2; color: #111; }
+html.t-dark .k3d-tag, html.t-spatial .k3d-tag, html.t-dark .cmpbar, html.t-spatial .cmpbar, html.t-dark body.offline::before, html.t-spatial body.offline::before { background: #F1F5F2; color: #111; }
 textarea { width: 100%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 12px; padding: 12px; font: inherit; font-size: 16px; }
 textarea::placeholder, input::placeholder { color: var(--muted); }
 

@@ -16,7 +16,9 @@ To update it: change files in this folder, then in GitHub Desktop click **Commit
 - **Log food three ways:** *What I had* (dishes like "chicken parm with pasta", plus every food, brand and restaurant
   item), *Scan it* (opens the barcode camera), and *I cooked it* (the recipes on your plan first, then pick ¼, ½, ¾, 1,
   1½ or 2 plates). Photo, describe-it and "Again" are still there.
-- **Looks:** Light, Black (gradient black) and Space (a starfield scene), in Account → Appearance.
+- **Looks:** Light, Black (gradient black) and Spatial (a 3D Smart Cart logo on gradient black, lit by a green light, that
+  tilts as you tilt your phone), in Account → Appearance, right under your account.
+- Account says plainly when accounts aren't switched on on the server yet (and makes yours by itself once they are).
 - Clearer messages when something can't be reached, and AI, data server and store logos tucked into Account → Advanced.
 
 ## What's new in version 10

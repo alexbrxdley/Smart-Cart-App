@@ -64,4 +64,5 @@ const net = () => document.body.classList.toggle("offline", !navigator.onLine);
 window.addEventListener("online", net); window.addEventListener("offline", net); net();
 
 // the look from your backup (a new phone, or after signing in): put on once, then kept on this phone
+if (document.documentElement.classList.contains("t-spatial")) import("./scene.js").then((Sc) => Sc.start());   // (the Spatial look's 3D logo)
 try { if (S.look && !localStorage.getItem("sc.look")) import("./screens/account.js").then((A) => A.setLook(S.look)); } catch (e) {}

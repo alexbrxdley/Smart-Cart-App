@@ -17,7 +17,7 @@ async function derive(email, pw) {   // exactly as the app does it (app/js/cloud
 async function call(path, body, token) {
   const h = { "Content-Type": "application/json" }; if (token) h.Authorization = "Bearer " + token;
   const r = await fetch(API + path, { method: body ? "POST" : "GET", headers: h, body: body ? JSON.stringify(body) : undefined });
-  const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error || "The server said " + r.status); e.status = r.status; throw e; } return j;
+  const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(r.status === 501 ? "Accounts aren't switched on on Smart Cart's server yet." : j.error || "The server said " + r.status); e.status = r.status; throw e; } return j;
 }
 
 // ---------------------------------------------------------------- signing in

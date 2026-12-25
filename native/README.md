@@ -10,6 +10,23 @@ You need a Mac with Xcode for iPhone, and Android Studio for Android.
 2. Run `npm install`, then `npx cap add ios`, then `npx cap add android`.
 3. Run `npm run www`, then `npx cap sync`. This creates the `ios/` and `android/` folders.
 
+## 1b. Permissions (once; without these the store build crashes or is rejected)
+
+**iPhone:** in Xcode, click **App** (the blue project icon, top left) → the **App** target → the **Info** tab. Under
+**Custom iOS Target Properties**, hover any row, click **+** and add these three (type String), then save:
+
+| Key | Value |
+| --- | --- |
+| Privacy - Camera Usage Description | Smart Cart uses the camera to scan barcodes, receipts, your fridge and your meals. |
+| Privacy - Photo Library Usage Description | Smart Cart can read a photo you pick of a barcode, receipt, fridge or meal. |
+| Privacy - Motion Usage Description | Lets the Spatial look's 3D logo tilt as you tilt your phone. |
+
+**Android:** open `android/app/src/main/AndroidManifest.xml` and make sure these two lines are just above `<application`:
+`<uses-permission android:name="android.permission.CAMERA" />` and
+`<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />`. Save.
+
+That's the end of this part.
+
 ## 2. App icon
 
 **iPhone (light, dark and tinted, iOS 18+)**
