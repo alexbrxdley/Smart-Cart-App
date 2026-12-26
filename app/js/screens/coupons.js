@@ -85,7 +85,7 @@ export function coupons(box, redraw) {
   $$("[data-f]", box).forEach((b) => b.onclick = () => { V.f = b.dataset.f; save(); redraw(); });
   $("#addc", box).onclick = () => addCoupon(V.store, redraw);
   let qt; $("#cq", box).oninput = (e) => { clearTimeout(qt); qt = setTimeout(() => { V.q = e.target.value; save(); show(); }, 250); };
-  listDeals($("#ld", box), redraw);
+  listDeals($("#ld", box), redraw, V.store);   // (only the market you picked)
   const krf = $("#krf", box); if (krf) krf.onclick = async () => { krf.textContent = "Checking…"; try { await refreshKroger(CATALOG); } catch (e) {} redraw(); };
   let items = null; const show = () => { if (!items) return;
     const onList = new Set(S.list.map((x) => x.id)), plan = new Set(planList().map((x) => x.id)), bought = new Set(S.spent.flatMap((t) => (t.items || []).map((i) => i.id)));
@@ -130,7 +130,8 @@ async function gather(store) {
   if (FL) for (const k of FL.coupons.filter((k) => k.at.some((m) => (storeOf2(m)) === store) && Date.parse(k.to) >= Date.now())) out.push({ store, name: k.brand, deal: k.text, save: k.off || null, exp: k.to.slice(0, 10), img: k.img, src: k.how === "savetocard" ? "digital coupon, load it to your store card" : "coupon", key: "fc:" + k.id });
   // your own coupons: expired ones leave the list on their own
   S.coupons = S.coupons.filter((c) => !c.exp || c.exp >= today() || (c.expiredAt = c.expiredAt || today(), daysLeft(c.exp) > -30)); 
-  for (const c of S.coupons.filter((c) => (c.store === store || c.store === "any") && (!c.exp || c.exp >= today()))) { const p = c.item ? productById(c.item) : null;
+  const noCoupons = ["aldi", "traderjoes"].includes(store);   // (they take no coupons at all, not even manufacturer ones)
+  for (const c of S.coupons.filter((c) => (c.store === store || (c.store === "any" && !noCoupons)) && (!c.exp || c.exp >= today()))) { const p = c.item ? productById(c.item) : null;
     out.push({ store: c.store, name: p ? (p.brand ? p.brand + " " : "") + p.name : c.text || "Coupon", deal: couponText(c), save: c.kind === "off" ? c.value : null, exp: c.exp, p, c, src: c.src === "photo" ? "from your photo" : "added by you", open: p ? () => fromItem(p) : null }); }
   return out;
 }
@@ -177,17 +178,18 @@ export function parseCoupon(t) {
 // ---------------------------------------------------------------- your list, on sale this week anywhere near you (Flipp search)
 const STOPW = /^(fresh|large|whole|plain|nonfat|unsweetened|can|dry|frozen|ground|sliced|shredded|baby|white|yellow|green|old|fashioned|chocolate|firm|granulated|microwave|sweet|russet|canned|all|purpose)$/i;
 function keyWords(name) { return name.toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-z ]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOPW.test(w)); }
-async function listDeals(el, redraw) {
+async function listDeals(el, redraw, store) {
   if (!el || !S.answers.zip) return; const items = S.list.filter((x) => !x.got && !x.fam).slice(0, 16); if (!items.length) return;
-  el.innerHTML = `<section class="card ld"><div class="card-h"><b>${icon("tag", 16)} Your list on sale this week</b><span class="small muted" id="ldn">checking ${items.length} items…</span></div><div id="ldr"></div></section>`;
+  const sn = sById(store).name;
+  el.innerHTML = `<section class="card ld"><div class="card-h"><b>${icon("tag", 16)} Your list on sale at ${esc(sn)}</b><span class="small muted" id="ldn">checking ${items.length} items…</span></div><div id="ldr"></div></section>`;
   const F = await import("../flipp.js"), mine = new Set(myStores()), rows = [];
   const one = async (it) => { const p = productById(it.id), name = (p ? p.name : it.name || "").replace(/\(.*?\)/g, "").trim(); if (!name) return;
     const kw = keyWords(name); if (!kw.length) return; let r = [];
     try { r = await F.searchDeals(kw.slice(0, 2).join(" ")); } catch (e) { return; }
-    r = r.filter((d) => kw.every((w) => d.name.toLowerCase().includes(w.replace(/s$/, ""))) && d.price > 0).sort((a, b) => (mine.has(b.store) - mine.has(a.store)) || (b.was ? (b.was - b.price) / b.was : 0) - (a.was ? (a.was - a.price) / a.was : 0) || a.price - b.price);
+    r = r.filter((d) => d.store === store || storeOf2(d.merchant) === store).filter((d) => kw.every((w) => d.name.toLowerCase().includes(w.replace(/s$/, ""))) && d.price > 0).sort((a, b) => (mine.has(b.store) - mine.has(a.store)) || (b.was ? (b.was - b.price) / b.was : 0) - (a.was ? (a.was - a.price) / a.was : 0) || a.price - b.price);
     if (r.length) rows.push({ it, name: p ? p.name : it.name, d: r[0], n: new Set(r.map((x) => x.merchant)).size }); };
   for (let i = 0; i < items.length; i += 4) { await Promise.all(items.slice(i, i + 4).map(one)); if (!document.body.contains(el)) return; }
-  const n = $("#ldn", el); if (n) n.textContent = rows.length ? `${rows.length} of ${items.length} on sale` : "none on sale nearby";
+  const n = $("#ldn", el); if (n) n.textContent = rows.length ? `${rows.length} of ${items.length} on sale` : "none this week";
   $("#ldr", el).innerHTML = rows.length ? rows.map(({ name, d, n }) => `<div class="ldrow">${d.img ? `<span class="pic xs photo"><img src="${esc(d.img)}" alt="" loading="lazy" onerror="this.remove()"></span>` : ""}<span class="grow"><b>${esc(name)}</b><em>${esc(d.merchant)}${mine.has(d.store) ? " ★" : ""} · ${esc(d.name.slice(0, 60))}${d.story ? " · " + esc(d.story) : ""} · ends ${fmtDate(d.to.slice(0, 10))}${n > 1 ? ` · ${n - 1} more store${n > 2 ? "s" : ""}` : ""}</em></span><span class="ldp"><b>${esc(d.pre)}${money(d.price)}</b>${d.unit ? `<small>${esc(d.unit)}</small>` : ""}${d.was ? `<s>${money(d.was)}</s>` : ""}</span></div>`).join("")
-    : `<p class="small muted">Nothing on your list is in this week's ads near ${esc(S.answers.zip)}.</p>`;
+    : `<p class="small muted">Nothing on your list is in ${esc(sn)}'s ad near ${esc(S.answers.zip)} this week.</p>`;
 }

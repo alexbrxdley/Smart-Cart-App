@@ -211,24 +211,36 @@ function kitchen(q) {
   import("./kitchen3d.js").then(({ mountKitchen, webglOK }) => { const host = $("#k3d", q); if (!host) return; host.innerHTML = "";
     if (!webglOK()) { host.style.height = "auto"; host.style.minHeight = "0"; host.innerHTML = `<p class="small muted center">Your browser can't show the 3D kitchen. Pick your tools below.</p>`; return; }
     k3d = mountKitchen(host, a.tools.slice(), (id, on) => mark(id, on));
-    host.insertAdjacentHTML("beforeend", `<span class="k3d-count" id="kc"></span><span class="k3d-tip">Tap an appliance to turn it on · drag to look around</span>`); count();
+    host.insertAdjacentHTML("beforeend", `<span class="k3d-count" id="kc"></span><span class="k3d-tip">Tap what you have · drag to look around</span>`); count();
   }).catch(() => { const h = $("#k3d", q); if (h) { h.style.height = "auto"; h.innerHTML = `<p class="small muted center">Couldn't load the 3D kitchen. Pick your tools below.</p>`; } });
 }
 
 // ---------------------------------------------------------------- 9. budget
 function budget(q) {
   const a = S.answers;
+  // the slider is drawn once and never replaced while you drag it (that's what made it stick); only the numbers update
+  q.innerHTML = `<div class="budget-big" id="bgv"></div>
+    <div class="bg-row"><button class="bg-step" id="bgm" aria-label="$5 less">${icon("minus", 20)}</button><input type="range" id="bg" class="bg-range" min="25" max="600" step="5" value="${a.budget}"><button class="bg-step" id="bgp" aria-label="$5 more">${icon("plus", 20)}</button></div>
+    <div class="bg-chips">${[50, 75, 100, 150, 200].map((v) => `<button class="fchip" data-b="${v}">$${v}</button>`).join("")}</div>
+    <div id="bgout"></div>`;
+  const r = $("#bg", q);
   const draw = () => {
     const people = householdServings(), meals = Math.max(1, a.meals.length) * 7, perMeal = a.budget / (meals * people), perDay = a.budget / 7;
     // the USDA's moderate food plan for one adult runs about $92 a week (2024)
     const usdaWeek = 92 * people, cmp = a.budget / usdaWeek;
-    q.innerHTML = `<div class="budget-big">${money0(a.budget)}<small>/week</small></div>
-      <input type="range" id="bg" min="25" max="600" step="5" value="${a.budget}">
-      <div class="stat-grid"><div><b>${money(perMeal)}</b><span>per meal, per person</span></div><div><b>${money(perDay)}</b><span>per day</span></div>
+    $("#bgv", q).innerHTML = `${money0(a.budget)}<small>/week</small>`;
+    r.style.setProperty("--p", ((a.budget - 25) / (600 - 25) * 100).toFixed(1) + "%");
+    $$("[data-b]", q).forEach((b) => b.classList.toggle("on", +b.dataset.b === a.budget));
+    $("#bgout", q).innerHTML = `<div class="stat-grid"><div><b>${money(perMeal)}</b><span>per meal, per person</span></div><div><b>${money(perDay)}</b><span>per day</span></div>
       <div><b>${money0(a.budget * 52 / 12)}</b><span>per month</span></div><div><b>${money0(a.budget * 52)}</b><span>per year</span></div></div>
       <div class="note-card"><b>${cmp < 0.85 ? "Tight but doable" : cmp < 1.2 ? "Right on the typical budget" : "Room to spare"}</b><p class="small">The USDA's moderate food plan runs about ${money0(usdaWeek)}/week for ${people.toFixed(1).replace(".0", "")} ${people === 1 ? "person" : "people"}. You're at ${Math.round(cmp * 100)}% of that.</p>${bar(Math.min(1.6, cmp), 1.6, cmp < 0.85 ? "#E4533A" : cmp < 1.2 ? "#2F9E5F" : "#F3B23C")}</div>`;
-    const r = $("#bg", q); r.oninput = () => { a.budget = +r.value; save(); draw(); $("#bg", q).focus(); };
   };
+  const set = (v) => { a.budget = Math.max(25, Math.min(600, Math.round(v / 5) * 5)); r.value = a.budget; draw(); };
+  r.addEventListener("input", () => set(+r.value));
+  r.addEventListener("change", () => save());
+  $("#bgm", q).onclick = () => { set(a.budget - 5); save(); };
+  $("#bgp", q).onclick = () => { set(a.budget + 5); save(); };
+  $$("[data-b]", q).forEach((b) => b.onclick = () => { set(+b.dataset.b); save(); });
   draw();
 }
 const bar = (v, max, c) => `<div class="bar"><i style="width:${Math.min(100, v / max * 100)}%;background:${c}"></i></div>`;
@@ -274,7 +286,7 @@ function savings(q, root, onDone) {
     const btn = $("#mk", q); btn.disabled = true; btn.textContent = "Securing your account…";
     S.account = { name, email, created: Date.now(), pw: await hashPassword(pw) }; S.signedOut = false; if (me.name === "Me" || !me.name) me.name = name;
     if (!S.weights.length) logWeight(me.weightLb);
-    S.plan = m.plan; S.list = m.list; save();
+    S.plan = m.plan; S.list = m.list.map((x) => Object.assign({ auto: "plan" }, x)); save();   // (marked, so Shop can say where they came from)
     // one Smart Cart account: made on the server too, so you stay signed in and can sign in on any phone (or after
     // reinstalling) with everything back
     try { const C = await import("./cloud.js"), r = await C.createFromSetup(email, pw, name);

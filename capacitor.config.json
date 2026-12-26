@@ -2,9 +2,18 @@
   "appId": "com.smartcart.app",
   "appName": "Smart Cart",
   "webDir": "www",
-  "server": { "androidScheme": "https" },
+  "backgroundColor": "#000000",
+  "server": {
+    "androidScheme": "https"
+  },
   "plugins": {
-    "SplashScreen": { "backgroundColor": "#000000", "launchShowDuration": 600 },
-    "LocalNotifications": { "smallIcon": "ic_stat_smart_cart", "iconColor": "#52BD4A" }
+    "SplashScreen": {
+      "backgroundColor": "#000000",
+      "launchShowDuration": 600
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_smart_cart",
+      "iconColor": "#52BD4A"
+    }
   }
 }

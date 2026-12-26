@@ -8,6 +8,19 @@ Folders: `app/` is the app (what the App Store and Google Play versions are buil
 
 To update it: change files in this folder, then in GitHub Desktop click **Commit**, then **Push origin**. Cloudflare publishes it in about a minute.
 
+## What's new in version 12
+
+- **Shop list explained:** items Smart Cart adds for your week's meals now say "for your meals", with a note at the top
+  (See the meals / Start empty). "Checkout" is now **At the store**, and it says plainly what the barcode is (your own store
+  card) and that coupons only count when they're loaded in the store's own app or card.
+- **Coupons:** picking ALDI shows only ALDI (your list's sales come from the store you picked; no manufacturer coupons at
+  ALDI or Trader Joe's, which don't take them).
+- **Weekly budget (setup):** a smooth slider that doesn't stick, plus −/+ and quick picks ($50–$200).
+- **3D kitchen:** every appliance has a name tag (green with a check when it's on); appliances you don't have are solid
+  and muted instead of see-through; the whole kitchen fits on screen.
+- **Opening animation:** black from the very first frame (no white flash), "Smart Cart" in Helvetica Neue Bold and
+  "By Alex Bradley" in Helvetica Neue Light under it.
+
 ## What's new in version 11
 
 - **Your account stays put.** The account you make during setup is now a real Smart Cart account on the server (not just on

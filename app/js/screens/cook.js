@@ -146,7 +146,7 @@ function week(box, redraw, nav) {
     <button class="btn big" id="tolist">${icon("shopping-cart", 20)} Put the plan on my list</button>`;
   $("#re", box).onclick = () => { S.plan = makePlan(); save(); redraw(); };
   $("#cheap", box).onclick = () => { const before = planCost().week; S.plan = makePlan(S.answers, { cheap: true }); save(); toast("Saved " + money(Math.max(0, before - planCost().week))); redraw(); };
-  $("#tolist", box).onclick = () => { for (const it of planList()) { const f = S.list.find((x) => x.id === it.id); if (f) f.qty = Math.max(f.qty, it.qty); else S.list.push(Object.assign({}, it)); } save(); toast("Added to your list"); nav("shop", "list"); };
+  $("#tolist", box).onclick = () => { for (const it of planList()) { const f = S.list.find((x) => x.id === it.id); if (f) f.qty = Math.max(f.qty, it.qty); else S.list.push(Object.assign({ auto: "plan" }, it)); } save(); toast("Added to your list"); nav("shop", "list"); };
   $$(".meal[data-r]", box).forEach((b) => b.onclick = () => openRecipe(RECIPES.find((r) => r.id === b.dataset.r), { after: redraw, swap: () => swapMeal(b.dataset.d, b.dataset.m, redraw) }));
 }
 function swapMeal(day, meal, redraw) {

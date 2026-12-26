@@ -629,26 +629,7 @@ body.offline::before { content: "Offline: showing what's saved on this phone"; p
 /* the Today header: the greeting gets the room, the buttons stay one size */
 .top .round { width: 40px; height: 40px; } .top-r { gap: 6px; }
 
-/* ---------------------------------------------------------------- the opening animation (index.html #splash)
-   1. the S, drawn in the green peel  2. a C, drawn in the top lime's white  3. the rest of the white
-   4. the wedges: the two by the middle first, then one after another, up the top lime and down the bottom one */
-.splash { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: linear-gradient(180deg, #2C2C2C, #000); transition: opacity .35s ease, transform .35s ease; }
-.splash.out { opacity: 0; transform: scale(1.04); pointer-events: none; }
-.splash-in { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.splash-s { width: min(52vmin, 300px); height: auto; overflow: visible; }
-.splash-s .sp-s, .splash-s .sp-c, .splash-s .sp-w { stroke-dasharray: 100; stroke-dashoffset: 100; animation: spDraw var(--d) cubic-bezier(.45,.05,.35,1) var(--at) forwards; }
-.splash-s .sp-s { --d: .75s; --at: .1s; }
-.splash-s .sp-c { --d: .45s; --at: .85s; }
-.splash-s .sp-w { --d: .35s; --at: 1.28s; }
-.splash-s .sp-in { opacity: 0; animation: spFade .3s ease 1.5s forwards; }
-.splash-s .w { opacity: 0; transform: scale(.35); animation: spPop .32s cubic-bezier(.2,1.4,.4,1) forwards; }
-.splash-s .w0 { animation-delay: 1.66s; } .splash-s .w1 { animation-delay: 1.8s; } .splash-s .w2 { animation-delay: 1.94s; }
-.splash-s .w3 { animation-delay: 2.08s; } .splash-s .w4 { animation-delay: 2.22s; }
-.splash-name { color: #fff; font: 800 26px/1 "Plus Jakarta Sans", system-ui, sans-serif; letter-spacing: -.02em; opacity: 0; transform: translateY(6px); animation: spName .45s ease 2.2s forwards; }
-@keyframes spDraw { to { stroke-dashoffset: 0; } }
-@keyframes spFade { to { opacity: 1; } }
-@keyframes spPop { to { opacity: 1; transform: none; } }
-@keyframes spName { to { opacity: 1; transform: none; } }
+/* (the opening animation's styles live in index.html's <head>, so it's styled from the very first frame: no white flash) */
 
 /* Account → Advanced: the owner's settings, folded away from everyone else */
 details.adv > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
@@ -670,3 +651,20 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
 .portions { margin: 8px 0; } .portions button { font-size: 16px; font-weight: 800; }
 .big-n { font-size: 20px; font-weight: 800; text-align: center; margin: 8px 0 12px; }
 .pick h3 { margin: 6px 0; } .dish-ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--mint); color: var(--green-d); flex: none; }
+
+/* the weekly budget slider: a big, easy thumb that drags smoothly, a filled track, $5 steps and quick picks */
+.bg-row { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; }
+.bg-step { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); display: grid; place-items: center; }
+.bg-range { -webkit-appearance: none; appearance: none; flex: 1; height: 44px; background: transparent; touch-action: pan-y; margin: 0; --p: 50%; }
+.bg-range::-webkit-slider-runnable-track { height: 10px; border-radius: 6px; background: linear-gradient(90deg, var(--green) var(--p), var(--line) var(--p)); }
+.bg-range::-moz-range-track { height: 10px; border-radius: 6px; background: linear-gradient(90deg, var(--green) var(--p), var(--line) var(--p)); }
+.bg-range::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -11px; border-radius: 50%; background: #fff; border: 3px solid var(--green); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.bg-range::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 3px solid var(--green); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.bg-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 14px; }
+
+/* 3D kitchen: a name tag over every appliance (green when it's on) */
+.k3d-names { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.k3d-name { position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; padding: 4px 8px; border-radius: 99px; font: 700 11px/1.1 inherit; font-family: inherit; white-space: nowrap;
+  background: rgba(20,22,24,.62); color: rgba(255,255,255,.88); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 1px 4px rgba(0,0,0,.25); transition: background .2s, color .2s; }
+.k3d-name.on { background: var(--green); color: #fff; }
+.k3d-name.on::before { content: "✓ "; }

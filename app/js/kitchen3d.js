@@ -5,7 +5,7 @@ import { RoomEnvironment } from "../vendor/three/RoomEnvironment.js";
 
 const GREEN = 0x2f9e5f;
 const NAMES = { stove: "Stove", oven: "Oven", microwave: "Microwave", airfryer: "Air fryer", toaster: "Toaster", blender: "Blender", paninipress: "Panini press", crockpot: "Slow cooker",
-  instantpot: "Instant Pot", ricecooker: "Rice cooker", grill: "Grill", foodprocessor: "Food processor", mixer: "Stand mixer", waffle: "Waffle maker", kettle: "Electric kettle" };
+  instantpot: "Instant Pot", ricecooker: "Rice cooker", grill: "Grill", foodprocessor: "Food processor", mixer: "Stand mixer", waffle: "Waffle maker", kettle: "Kettle" };
 
 export function mountKitchen(host, selected, onToggle) {
   const W = host.clientWidth || 360, H = host.clientHeight || Math.round(Math.min(window.innerHeight * 0.66, W * 1.6));
@@ -17,7 +17,7 @@ export function mountKitchen(host, selected, onToggle) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1b1714); scene.fog = new THREE.Fog(0x1b1714, 8, 15);   // evening: the room is dim so appliances that are on glow
   const portrait = H > W * 1.05, camera = new THREE.PerspectiveCamera(portrait ? 46 : 38, W / H, 0.1, 60);
   const target = new THREE.Vector3(0, 0.9, portrait ? 0.42 : 0.5);
-  let yaw = 0, pitch = portrait ? 0.7 : 0.5, dist = portrait ? 6.5 : 5.6; const home = { t: target.clone(), d: dist }; let focus = null;
+  let yaw = 0, pitch = portrait ? 0.74 : 0.5, dist = portrait ? 7.9 : 5.9; const home = { t: target.clone(), d: dist }; let focus = null;
   const place = () => { camera.position.set(target.x + Math.sin(yaw) * Math.cos(pitch) * dist, target.y + Math.sin(pitch) * dist, target.z + Math.cos(yaw) * Math.cos(pitch) * dist); camera.lookAt(target); };
   place();
 
@@ -138,10 +138,19 @@ export function mountKitchen(host, selected, onToggle) {
     const pool = new THREE.Mesh(new THREE.PlaneGeometry(w, w), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
     pool.rotation.x = -Math.PI / 2; pool.position.y = 0.006; pool.userData.halo = true; pool.renderOrder = 2; t.g.add(pool); t.pool = pool; }
   const setState = (id, on) => { const t = tools[id]; t.on = on; (t.halos || []).forEach((h) => h.material.opacity = 0); if (t.pool) t.pool.material.opacity = on ? 0.85 : 0;
-    for (const p of t.parts) { const m = p.o.material; if (on) { m.color.copy(p.base); m.opacity = p.op; m.transparent = p.tr; } else { const l = p.base.r * 0.3 + p.base.g * 0.59 + p.base.b * 0.11; gray.setRGB(l, l, l); m.color.copy(p.base).lerp(gray, 0.75).lerp(new THREE.Color(0xffffff), 0.25); m.transparent = true; m.opacity = Math.min(p.op, 0.5); }
+    for (const p of t.parts) { const m = p.o.material; if (on) { m.color.copy(p.base); m.opacity = p.op; m.transparent = p.tr; } else { const l = p.base.r * 0.3 + p.base.g * 0.59 + p.base.b * 0.11; gray.setRGB(l, l, l); m.color.copy(p.base).lerp(gray, 0.7).multiplyScalar(0.72); m.transparent = p.tr; m.opacity = p.op; }   // (off: solid and muted, no see-through ghosts)
       if (m.emissive && !on) m.emissiveIntensity = 0; m.needsUpdate = true; }
-    (t.hullMeshes || []).forEach((h) => h.visible = on);
+    (t.hullMeshes || []).forEach((h) => h.visible = on); if (t.nameEl) t.nameEl.classList.toggle("on", on);
     if (t.puffs) t.puffs.forEach((s) => s.material.opacity = 0); };
+  // a name tag over every appliance, so you can see what each one is (tap the tag or the appliance)
+  const tagsEl = document.createElement("div"); tagsEl.className = "k3d-names"; host.appendChild(tagsEl);
+  const anchors = {}; for (const id in tools) { const b = new THREE.Box3().setFromObject(tools[id].g); anchors[id] = new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y + 0.06, (b.min.z + b.max.z) / 2);
+    if (id === "oven") anchors[id].set(0, 0.2, -0.5);                     // (the oven's tag goes on its door, under the stove's)
+    const n = document.createElement("button"); n.type = "button"; n.className = "k3d-name"; n.dataset.id = id; n.textContent = NAMES[id]; tagsEl.appendChild(n); tools[id].nameEl = n;
+    n.addEventListener("click", (e) => { e.stopPropagation(); const on = !tools[id].on; setState(id, on); onToggle(id, on); if (on) { pop(id); look(id); } kick(); }); }
+  const v3 = new THREE.Vector3();
+  function placeNames() { const W2 = host.clientWidth, H2 = host.clientHeight; for (const id in tools) { v3.copy(anchors[id]).project(camera); const el = tools[id].nameEl;
+    const hw = (el.offsetWidth || 60) / 2 + 6, x = Math.max(hw, Math.min(W2 - hw, (v3.x + 1) / 2 * W2)), y = (1 - v3.y) / 2 * H2; el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`; el.style.visibility = v3.z < 1 && y > 26 && y < H2 - 40 ? "visible" : "hidden"; } }
   for (const id in tools) setState(id, selected.includes(id));
 
   scene.traverse((o) => { if (o.isMesh && !o.userData.hull && o.material && o.material.depthWrite !== false && !(o.material.transparent && o.material.opacity < 0.9)) { o.castShadow = o.position.y > 0.05 || !!o.parent.userData.id; o.receiveShadow = true; } });
@@ -161,7 +170,7 @@ export function mountKitchen(host, selected, onToggle) {
     const r = el.getBoundingClientRect(); ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ptr, camera);
     const hits = ray.intersectObjects(Object.values(tools).map((t) => t.g), true).filter((h) => !h.object.userData.hull && !h.object.userData.halo && !h.object.isSprite);
     if (!hits.length) return; let o = hits[0].object; while (o && !o.userData.id) o = o.parent; if (!o) return;
-    const id = o.userData.id, on = !tools[id].on; setState(id, on); onToggle(id, on); label(id, on, hits[0].point); if (on) { pop(id); look(id); } kick();
+    const id = o.userData.id, on = !tools[id].on; setState(id, on); onToggle(id, on); if (on) { pop(id); look(id); } kick();
   });
   // swing the camera toward a tool you just turned on, then ease back
   function look(id) { const p = new THREE.Vector3(); tools[id].g.getWorldPosition(p); focus = { t0: performance.now(), to: home.t.clone().lerp(p, 0.4), d: home.d * 0.82 }; }
@@ -187,7 +196,7 @@ export function mountKitchen(host, selected, onToggle) {
     for (const id in tools) { const k = tools[id]; if (k.on || !k.extra) continue; if (k.extra.lever) k.extra.lever.position.y = 0.2; if (k.extra.lid) k.extra.lid.rotation.x = 0; }
     for (let k = pops.length - 1; k >= 0; k--) { const sp = pops[k], a = (performance.now() - sp.userData.t0) / 600; if (a >= 1) { scene.remove(sp); sp.material.dispose(); pops.splice(k, 1); continue; } sp.scale.setScalar(sp.userData.s * (0.6 + a)); sp.material.opacity = 1 - a; }
     if (focus) { const a = (performance.now() - focus.t0) / 1800; if (a >= 1) { target.copy(home.t); dist = home.d; focus = null; } else { const e = a < 0.35 ? Math.sin(a / 0.35 * Math.PI / 2) : Math.cos((a - 0.35) / 0.65 * Math.PI / 2); target.copy(home.t).lerp(focus.to, e); dist = home.d + (focus.d - home.d) * e; } place(); }
-    renderer.render(scene, camera);
+    renderer.render(scene, camera); placeNames();
     if (any || pops.length || focus || performance.now() < idleUntil) raf = requestAnimationFrame(frame);
   }
   function kick() { idleUntil = performance.now() + 400; if (!raf) raf = requestAnimationFrame(frame); }
