@@ -11,7 +11,7 @@ export function mountKitchen(host, selected, onToggle) {
   const W = host.clientWidth || 360, H = host.clientHeight || Math.round(Math.min(window.innerHeight * 0.66, W * 1.6));
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(W, H); renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.76;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   host.appendChild(renderer.domElement); renderer.domElement.className = "k3d-canvas";
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1b1714); scene.fog = new THREE.Fog(0x1b1714, 10, 18);   // evening: the room is dim so appliances that are on glow
@@ -22,19 +22,23 @@ export function mountKitchen(host, selected, onToggle) {
   place();
 
   // soft reflections from a studio-like room, so steel, glass and glossy counters look real
-  try { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.24; pm.dispose(); } catch (e) {}
-  scene.add(new THREE.HemisphereLight(0xc9d4ff, 0x3a2a1e, 0.22));
-  const sun = new THREE.DirectionalLight(0xffe2bf, 0.55); sun.position.set(-2.5, 7, 4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 16 }); sun.shadow.bias = -0.0015; sun.shadow.radius = 4; scene.add(sun);
+  try { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.46; pm.dispose(); } catch (e) {}
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7560, 0.5));
+  const sun = new THREE.DirectionalLight(0xfff0dc, 1.05); sun.position.set(-2.5, 7, 4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 16 }); sun.shadow.bias = -0.0015; sun.shadow.radius = 7; scene.add(sun);
   const fill = new THREE.DirectionalLight(0x9fb4ff, 0.12); fill.position.set(5, 3, 2); scene.add(fill);
 
   const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.55, metalness: 0.05 }, o));
-  const box = (w, h, d, mat, x, y, z, parent = scene) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); parent.add(m); return m; };
-  const cyl = (rt, rb, h, mat, x, y, z, parent = scene, seg = 28) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat); m.position.set(x, y, z); parent.add(m); return m; };
+  // (an appliance's boxes have soft, rounded edges that catch the light, as real ones do; the room's own stay plain)
+  const soft = (w, h, d) => { const b = Math.min(0.022, Math.min(w, h, d) * 0.3), r = Math.min(w, d) * 0.09 + b, s = new THREE.Shape(), x = w / 2 - b, z = d / 2 - b, q = Math.min(r, x, z);
+    s.moveTo(-x + q, -z); s.lineTo(x - q, -z); s.quadraticCurveTo(x, -z, x, -z + q); s.lineTo(x, z - q); s.quadraticCurveTo(x, z, x - q, z); s.lineTo(-x + q, z); s.quadraticCurveTo(-x, z, -x, z - q); s.lineTo(-x, -z + q); s.quadraticCurveTo(-x, -z, -x + q, -z);
+    const g = new THREE.ExtrudeGeometry(s, { depth: h - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 5 }); g.rotateX(-Math.PI / 2); g.center(); return g; };
+  const box = (w, h, d, mat, x, y, z, parent = scene) => { const m = new THREE.Mesh(parent !== scene && Math.min(w, h, d) >= 0.05 ? soft(w, h, d) : new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); parent.add(m); return m; };
+  const cyl = (rt, rb, h, mat, x, y, z, parent = scene, seg = 28) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, Math.max(seg, 40)), mat); m.position.set(x, y, z); parent.add(m); return m; };
   const rbox = (w, h, d, r, mat, x, y, z, parent) => { // a box with rounded vertical edges
     const s = new THREE.Shape(), hw = w / 2 - r, hd = d / 2 - r;
     s.moveTo(-hw, -d / 2); s.lineTo(hw, -d / 2); s.quadraticCurveTo(w / 2, -d / 2, w / 2, -hd); s.lineTo(w / 2, hd); s.quadraticCurveTo(w / 2, d / 2, hw, d / 2); s.lineTo(-hw, d / 2); s.quadraticCurveTo(-w / 2, d / 2, -w / 2, hd); s.lineTo(-w / 2, -hd); s.quadraticCurveTo(-w / 2, -d / 2, -hw, -d / 2);
-    const g = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 6 }); g.rotateX(-Math.PI / 2); g.translate(0, -h / 2, 0); g.center();
+    const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.01, h - 0.036), bevelEnabled: true, bevelThickness: 0.018, bevelSize: 0.018, bevelOffset: -0.018, bevelSegments: 3, curveSegments: 8 }); g.rotateX(-Math.PI / 2); g.translate(0, -h / 2, 0); g.center();
     const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); parent.add(m); return m; };
 
   // surfaces drawn once on a canvas (wood floor, subway tile, quartz): real-looking and far fewer pieces than boxes
@@ -42,9 +46,9 @@ export function mountKitchen(host, selected, onToggle) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4; return t; };
   const rnd = (() => { let a = 7; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })();
   const woodTex = canvasTex(512, 512, (x, w, h) => { const n = 6, pw = w / n;
-    for (let k = 0; k < n; k++) { const base = [196, 156, 112].map((v) => v + (rnd() - 0.5) * 22); x.fillStyle = `rgb(${base.map(Math.round)})`; x.fillRect(k * pw, 0, pw, h);
-      for (let g = 0; g < 26; g++) { x.strokeStyle = `rgba(110,72,40,${0.05 + rnd() * 0.08})`; x.lineWidth = 0.6 + rnd() * 1.4; x.beginPath(); const gx = k * pw + rnd() * pw; x.moveTo(gx, 0); x.bezierCurveTo(gx + rnd() * 6 - 3, h * 0.3, gx + rnd() * 6 - 3, h * 0.7, gx + rnd() * 4 - 2, h); x.stroke(); }
-      x.fillStyle = "rgba(60,38,20,.55)"; x.fillRect(k * pw, 0, 1.5, h); const cut = rnd() * h; x.fillRect(k * pw, cut, pw, 1.5); } }, 2.2, 2.7);
+    for (let k = 0; k < n; k++) { const base = ((k) => [206, 178, 143].map((v) => v + k))((rnd() - 0.5) * 16); x.fillStyle = `rgb(${base.map(Math.round)})`; x.fillRect(k * pw, 0, pw, h);
+      for (let g = 0; g < 26; g++) { x.strokeStyle = `rgba(134,100,66,${0.04 + rnd() * 0.06})`; x.lineWidth = 0.6 + rnd() * 1.4; x.beginPath(); const gx = k * pw + rnd() * pw; x.moveTo(gx, 0); x.bezierCurveTo(gx + rnd() * 6 - 3, h * 0.3, gx + rnd() * 6 - 3, h * 0.7, gx + rnd() * 4 - 2, h); x.stroke(); }
+      x.fillStyle = "rgba(96,70,46,.32)"; x.fillRect(k * pw, 0, 1.5, h); const cut = rnd() * h; x.fillRect(k * pw, cut, pw, 1.5); } }, 2.2, 2.7);
   const tileTex = canvasTex(256, 256, (x, w, h) => { x.fillStyle = "#d9d3c8"; x.fillRect(0, 0, w, h); const tw = 64, th = 32;
     for (let r = 0; r < h / th; r++) for (let c = -1; c < w / tw + 1; c++) { const ox = c * tw + (r % 2 ? tw / 2 : 0), v = 238 + Math.round((rnd() - 0.5) * 8); const g = x.createLinearGradient(0, r * th, 0, r * th + th);
       g.addColorStop(0, `rgb(${v + 4},${v + 2},${v - 2})`); g.addColorStop(1, `rgb(${v - 8},${v - 10},${v - 14})`); x.fillStyle = g; x.fillRect(ox + 1.5, r * th + 1.5, tw - 3, th - 3); } }, 6, 1.4);
@@ -54,8 +58,8 @@ export function mountKitchen(host, selected, onToggle) {
 
   // ---------------------------------------------------------------- the room: a U-shaped kitchen with an island
   const floorM = M(0xffffff, { map: woodTex, roughness: 0.62 }); box(4.4, 0.1, 5.4, floorM, 0, -0.05, 1.1);                      // oak planks
-  const wallM = M(0xd8d0c4, { roughness: 0.95 }); box(4.4, 3.6, 0.1, wallM, 0, 1.8, -1.25); box(0.1, 3.6, 5.4, wallM, -2.05, 1.8, 1.1); box(0.1, 3.6, 5.4, wallM, 2.05, 1.8, 1.1);
-  const cab = M(0x4f7a63, { roughness: 0.55 }), door = M(0x5b8a70, { roughness: 0.5 }), top = M(0xffffff, { map: quartzTex, roughness: 0.22, metalness: 0.02 }), knob = M(0xd1ad6e, { metalness: 0.7, roughness: 0.28 });
+  const wallM = M(0xece7de, { roughness: 0.95 }); box(4.4, 3.6, 0.1, wallM, 0, 1.8, -1.25); box(0.1, 3.6, 5.4, wallM, -2.05, 1.8, 1.1); box(0.1, 3.6, 5.4, wallM, 2.05, 1.8, 1.1);
+  const cab = M(0xe9e6df, { roughness: 0.6 }), door = M(0xf3f1ec, { roughness: 0.42 }), top = M(0xffffff, { map: quartzTex, roughness: 0.22, metalness: 0.02 }), knob = M(0xb08d57, { metalness: 0.9, roughness: 0.3 });
   const tile = (x0, x1, z, rot) => { const len = x1 - x0, t = tileTex.clone(); t.needsUpdate = true; t.repeat.set(len / 0.6, 1.4);
     const m = box(len, 0.62, 0.015, M(0xffffff, { map: t, roughness: 0.18, metalness: 0.02 }), 0, 0, 0);
     if (rot) { m.rotation.y = rot; m.position.set(z, 1.23, (x0 + x1) / 2); } else m.position.set((x0 + x1) / 2, 1.23, z); };
@@ -69,7 +73,7 @@ export function mountKitchen(host, selected, onToggle) {
     for (let k = 0; k < 5; k++) { const cz = -0.75 + 0.32 + k * 0.64; const d = box(0.02, 0.74, 0.6, door, x - sx * 0.315, 0.43, cz); box(0.03, 0.018, 0.1, knob, x - sx * 0.33, 0.72, cz); }
     box(0.36, 0.7, 2.6, cab, sx * 1.84, 2.45, 0.45); tile(-0.6, 2.3, sx * 1.99, Math.PI / 2); }
   // island with stools
-  box(1.9, 0.86, 0.9, M(0x8a5a3b, { roughness: 0.65 }), 0, 0.43, 1.85); box(2.05, 0.07, 1.02, top, 0, 0.895, 1.85);
+  box(1.9, 0.86, 0.9, M(0x5f7a6a, { roughness: 0.55 }), 0, 0.43, 1.85); for (const x of [-0.62, 0, 0.62]) box(0.56, 0.7, 0.02, M(0x6b8777, { roughness: 0.5 }), x, 0.42, 2.305); box(2.05, 0.07, 1.02, top, 0, 0.895, 1.85);
   for (const x of [-0.55, 0.55]) { cyl(0.2, 0.2, 0.05, M(0x2b2e33), x, 0.66, 2.62); cyl(0.025, 0.025, 0.64, M(0x9aa3aa, { metalness: 0.8 }), x, 0.32, 2.62); }
   // pendant lights over the island
   for (const x of [-0.6, 0.6]) { const pl = new THREE.PointLight(0xffc77a, 2.2, 3.6, 1.7); pl.position.set(x, 2.6, 1.85); scene.add(pl); }   // warm light over the island
@@ -80,7 +84,7 @@ export function mountKitchen(host, selected, onToggle) {
   // ---------------------------------------------------------------- the tools
   const tools = {}, anim = [];
   const T = (id, x, y, z, ry = 0, sc = 1.55) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(sc); g.userData.id = id; scene.add(g); tools[id] = { g, glow: [], spin: [], steam: null, extra: null }; return tools[id]; };
-  const steel = () => M(0xc4cacf, { metalness: 0.75, roughness: 0.28 }), dark = () => M(0x2b2e33, { roughness: 0.45 }), glassM = (op = 0.35) => M(0xcfeaf5, { transparent: true, opacity: Math.max(op, 0.42), roughness: 0.1, metalness: 0.1, depthWrite: false });
+  const steel = () => M(0xcfd3d6, { metalness: 0.88, roughness: 0.24 }), dark = () => M(0x34373b, { roughness: 0.38, metalness: 0.2 }), glassM = (op = 0.35) => M(0xcfeaf5, { transparent: true, opacity: Math.max(op, 0.42), roughness: 0.1, metalness: 0.1, depthWrite: false });
   const glowM = (c) => M(0x222222, { emissive: new THREE.Color(c), emissiveIntensity: 0 });
 
   // stove + oven (center)
@@ -135,12 +139,10 @@ export function mountKitchen(host, selected, onToggle) {
   const steamTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 2, 32, 32, 30); g.addColorStop(0, "rgba(255,255,255,.85)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const gray = new THREE.Color();
   for (const id in tools) {
-    const t = tools[id]; t.parts = []; t.hull = new THREE.Group(); t.g.add(t.hull);
+    const t = tools[id]; t.parts = []; 
     const meshes = []; t.g.traverse((o) => { if (o.isMesh) meshes.push(o); });
     meshes.forEach((o) => { const m = o.material; t.parts.push({ o, base: m.color.clone(), op: m.opacity, tr: m.transparent });
-      if (!m.depthWrite) return; // no outline around glass
-      const h = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ color: GREEN, side: THREE.BackSide })); h.renderOrder = -1; o.add(h); h.scale.setScalar(1); h.userData.hull = true; h.visible = false; t.hullMeshes = (t.hullMeshes || []).concat(h);
-      const s = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()), k = 0.028; h.scale.set(1 + k / Math.max(s.x, 0.02), 1 + k / Math.max(s.y, 0.02), 1 + k / Math.max(s.z, 0.02)); });
+    });
     if (t.steam) { t.puffs = Array.from({ length: 6 }, (_, i) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamTex, transparent: true, opacity: 0, depthWrite: false })); sp.position.set(...t.steam); sp.scale.setScalar(0.12); sp.userData.ph = i / 6; t.g.add(sp); return sp; }); }
   }
   // a soft halo around everything that lights up (a cheap bloom)
@@ -153,10 +155,10 @@ export function mountKitchen(host, selected, onToggle) {
   for (const id in tools) { const t = tools[id], sz = new THREE.Box3().setFromObject(t.g).getSize(new THREE.Vector3()), w = Math.max(sz.x, sz.z) / (t.g.scale.x || 1) * 2.4;
     const pool = new THREE.Mesh(new THREE.PlaneGeometry(w, w), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
     pool.rotation.x = -Math.PI / 2; pool.position.y = 0.006; pool.userData.halo = true; pool.renderOrder = 2; t.g.add(pool); t.pool = pool; }
-  const setState = (id, on) => { const t = tools[id]; t.on = on; (t.halos || []).forEach((h) => h.material.opacity = 0); if (t.pool) t.pool.material.opacity = on ? 0.85 : 0;
-    for (const p of t.parts) { const m = p.o.material; if (on) { m.color.copy(p.base); m.opacity = p.op; m.transparent = p.tr; } else { const l = p.base.r * 0.3 + p.base.g * 0.59 + p.base.b * 0.11; gray.setRGB(l, l, l); m.color.copy(p.base).lerp(gray, 0.7).multiplyScalar(0.72); m.transparent = p.tr; m.opacity = p.op; }   // (off: solid and muted, no see-through ghosts)
+  const setState = (id, on) => { const t = tools[id]; t.on = on; (t.halos || []).forEach((h) => h.material.opacity = 0); if (t.pool) t.pool.material.opacity = on ? 0.5 : 0;
+    for (const p of t.parts) { const m = p.o.material; if (on) { m.color.copy(p.base); m.opacity = p.op; m.transparent = p.tr; } else { const l = p.base.r * 0.3 + p.base.g * 0.59 + p.base.b * 0.11; gray.setRGB(l, l, l); m.color.copy(p.base).lerp(gray, 0.35).multiplyScalar(0.9); m.transparent = p.tr; m.opacity = p.op; }   // (off: the same real appliance, only a little quieter)
       if (m.emissive && !on) m.emissiveIntensity = 0; m.needsUpdate = true; }
-    (t.hullMeshes || []).forEach((h) => h.visible = on); if (t.nameEl) t.nameEl.classList.toggle("on", on);
+    if (t.nameEl) t.nameEl.classList.toggle("on", on);
     if (t.puffs) t.puffs.forEach((s) => s.material.opacity = 0); };
   // a name tag over every appliance, so you can see what each one is (tap the tag or the appliance)
   const tagsEl = document.createElement("div"); tagsEl.className = "k3d-names"; host.appendChild(tagsEl);
@@ -166,12 +168,12 @@ export function mountKitchen(host, selected, onToggle) {
     n.addEventListener("click", (e) => { e.stopPropagation(); const on = !tools[id].on; setState(id, on); onToggle(id, on); if (on) pop(id); kick(); }); }
   const v3 = new THREE.Vector3();
   function placeNames() { const W2 = host.clientWidth, H2 = host.clientHeight; for (const id in tools) { v3.copy(anchors[id]).project(camera); const el = tools[id].nameEl;
-    const hw = (el.offsetWidth || 60) / 2 + 6, x = Math.max(hw, Math.min(W2 - hw, (v3.x + 1) / 2 * W2)), y = (1 - v3.y) / 2 * H2; el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`; el.style.visibility = v3.z < 1 && y > 26 && y < H2 - 40 ? "visible" : "hidden"; } }
+    const hw = (el.offsetWidth || 40) / 2 + 4, x = Math.max(hw, Math.min(W2 - hw, (v3.x + 1) / 2 * W2)), y = (1 - v3.y) / 2 * H2; el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`; el.style.visibility = v3.z < 1 && y > 26 && y < H2 - 40 ? "visible" : "hidden"; } }
   for (const id in tools) setState(id, selected.includes(id));
 
   scene.traverse((o) => { if (o.isMesh && !o.userData.hull && o.material && o.material.depthWrite !== false && !(o.material.transparent && o.material.opacity < 0.9)) { o.castShadow = o.position.y > 0.05 || !!o.parent.userData.id; o.receiveShadow = true; } });
   // a ring that pops out from a tool when you switch it on
-  const ringTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"); x.strokeStyle = "rgba(47,158,95,1)"; x.lineWidth = 10; x.beginPath(); x.arc(64, 64, 52, 0, 7); x.stroke(); return new THREE.CanvasTexture(c); })();
+  const ringTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"); x.strokeStyle = "rgba(255,255,255,.9)"; x.lineWidth = 4; x.beginPath(); x.arc(64, 64, 52, 0, 7); x.stroke(); return new THREE.CanvasTexture(c); })();
   const pops = [];
   function pop(id) { const t = tools[id], b = new THREE.Box3().setFromObject(t.g), c = b.getCenter(new THREE.Vector3()); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex, transparent: true, depthTest: false }));
     sp.position.copy(c); sp.userData.t0 = performance.now(); sp.userData.s = b.getSize(new THREE.Vector3()).length(); scene.add(sp); pops.push(sp); }
@@ -199,7 +201,7 @@ export function mountKitchen(host, selected, onToggle) {
     const t = performance.now() / 1000; let any = false;
     for (const id in tools) { const k = tools[id]; if (!k.on) continue; any = true;
       for (const [m, s] of k.glow) m.material.emissiveIntensity = s * (0.82 + 0.18 * Math.sin(t * (id === "grill" ? 9 : 3) + m.position.x * 7));
-      (k.halos || []).forEach((h, i) => h.material.opacity = 0.62 + 0.15 * Math.sin(t * 3 + i));
+      (k.halos || []).forEach((h, i) => h.material.opacity = 0.34 + 0.08 * Math.sin(t * 3 + i));
       for (const [m, sp, ax] of k.spin) m.rotation[ax] += sp * 0.016;
       if (k.extra && k.extra.lid) k.extra.lid.rotation.x = id === "waffle" ? -0.08 - 0.06 * Math.sin(t * 2) : -0.05;
       if (k.extra && k.extra.lever) k.extra.lever.position.y = 0.09;
@@ -209,9 +211,8 @@ export function mountKitchen(host, selected, onToggle) {
     }
     for (const id in tools) { const k = tools[id]; if (k.on || !k.extra) continue; if (k.extra.lever) k.extra.lever.position.y = 0.2; if (k.extra.lid) k.extra.lid.rotation.x = 0; }
     for (let k = pops.length - 1; k >= 0; k--) { const sp = pops[k], a = (performance.now() - sp.userData.t0) / 600; if (a >= 1) { scene.remove(sp); sp.material.dispose(); pops.splice(k, 1); continue; } sp.scale.setScalar(sp.userData.s * (0.6 + a)); sp.material.opacity = 1 - a; }
-    if (focus) { const a = (performance.now() - focus.t0) / 1800; if (a >= 1) { target.copy(home.t); dist = home.d; focus = null; } else { const e = a < 0.35 ? Math.sin(a / 0.35 * Math.PI / 2) : Math.cos((a - 0.35) / 0.65 * Math.PI / 2); target.copy(home.t).lerp(focus.to, e); dist = home.d + (focus.d - home.d) * e; } place(); }
     renderer.render(scene, camera); placeNames();
-    if (any || pops.length || focus || performance.now() < idleUntil) raf = requestAnimationFrame(frame);
+    if (any || pops.length || performance.now() < idleUntil) raf = requestAnimationFrame(frame);
   }
   function kick() { idleUntil = performance.now() + 400; if (!raf) raf = requestAnimationFrame(frame); }
   function dispose() { alive = false; cancelAnimationFrame(raf); renderer.dispose(); scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }

@@ -664,7 +664,19 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
 
 /* 3D kitchen: a name tag over every appliance (green when it's on) */
 .k3d-names { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.k3d-name { position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; padding: 4px 8px; border-radius: 99px; font: 700 11px/1.1 inherit; font-family: inherit; white-space: nowrap;
-  background: rgba(20,22,24,.62); color: rgba(255,255,255,.88); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 1px 4px rgba(0,0,0,.25); transition: background .2s, color .2s; }
-.k3d-name.on { background: var(--green); color: #fff; }
-.k3d-name.on::before { content: "✓ "; }
+.k3d-name { position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; padding: 3px 6px; border-radius: 99px; font: 600 8.5px/1 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .01em; white-space: nowrap;
+  color: #2b2f2d; background: rgba(226,228,228,.52); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: background .2s, color .2s; }
+.k3d-name::after { content: ""; position: absolute; inset: -9px -6px; }   /* (small to look at, still easy to tap) */
+.k3d-name.on { background: rgba(240,242,241,.86); color: #14532d; }
+.k3d-name.on::before { content: "✓"; margin-right: 3px; color: var(--green); font-weight: 800; }
+
+/* Shop > Foods: the search and the filters on one row, the market and the ranking on the next */
+.xbar1 { display: flex; gap: 8px; margin: 2px 0 8px; } .xfind { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 14px; background: var(--surface); color: var(--muted); }
+.xfind input#xq { flex: 1; min-width: 0; width: auto; height: 100%; border: 0; outline: 0; box-shadow: none; background: none; -webkit-appearance: none; appearance: none; padding: 0; margin: 0; font-size: 16px; color: var(--ink); } .xfind:focus-within { box-shadow: 0 0 0 2px var(--green); }
+.xfil { position: relative; flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: var(--surface); color: var(--ink); border: 0; } .xfil i { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; background: var(--green); color: #fff; font: 800 11px/18px inherit; font-style: normal; text-align: center; } .xfil i:empty { display: none; }
+.xbar2 { display: flex; gap: 8px; margin: 0 0 12px; } .xpick { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px 0 12px; border-radius: 12px; border: 1px solid var(--line); background: none; color: var(--ink); font-size: 14px; font-weight: 700; text-align: left; }
+.xpick span:not(.sbadge) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .xpick > .ic:last-child { transform: rotate(90deg); color: var(--muted); flex: none; } .xpick .sbadge { border-radius: 50%; color: #fff; flex: none; }
+.xlist { display: grid; } .xopt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); text-align: left; } .xopt:last-child { border-bottom: 0; }
+.xopt span:not(.sbadge) { flex: 1; min-width: 0; } .xopt b { display: block; font-size: 15px; } .xopt em { display: block; font-style: normal; font-size: 12.5px; color: var(--muted); margin-top: 2px; } .xopt.on b, .xopt > .ic { color: var(--green-d); } .xopt .sbadge { border-radius: 50%; color: #fff; flex: none; }
+.xchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.insights.two { grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 10px; } .insights.two .ins { padding: 9px 11px; gap: 8px; min-width: 0; } .insights.two .ins > .ic { display: none; } .insights.two .ins > span { min-width: 0; } .insights.two .ins b { font-size: 11.5px; opacity: .75; } .insights.two .ins em { font-size: 13px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

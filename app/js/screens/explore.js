@@ -70,25 +70,35 @@ export function explore(box, redraw) {
   S.explore = S.explore || {}; if (S.explore.market === "usda" && ["ppd", "kpd", "per100"].includes(S.explore.sort)) S.explore.sort = "p100k";
   const E = Object.assign({ market: "aldi", sort: S.answers.members[0].goal === "gain" ? "ppd" : "p100k", cat: "", q: "", fit: true, priced: false, noUPF: false, view: "list", cmp: [] }, S.explore); S.explore = E;
   const markets = [["aldi", "ALDI"]].concat(myStores().filter((x) => x !== "aldi").map((id) => [id, storeById(id).name])).concat([["all", "All my stores"], ["usda", "Every food (USDA)"]]);
-  box.innerHTML = `<p class="small muted">Every food at a market, ranked by what matters for your goal. Tap any food for its label, prices and better swaps.</p>
-    <div class="mkts">${markets.map(([id, l]) => `<button class="mkt${E.market === id ? " on" : ""}" data-m="${id}">${id === "all" ? `<span class="sbadge" style="width:26px;height:26px;background:#17261D">${icon("store", 14)}</span>` : id === "usda" ? `<span class="sbadge" style="width:26px;height:26px;background:#2F9E5F">${icon("book-open", 14)}</span>` : storeBadge(storeById(id), 26, S.logo)}<span>${esc(l)}</span></button>`).join("")}</div>
-    <div class="boards">${BOARDS.filter(([k]) => E.market !== "usda" || !["ppd", "kpd"].includes(k)).map(([k, l, ic]) => `<button class="board${E.sort === k ? " on" : ""}" data-b="${k}">${icon(ic, 18)}<span>${l}</span></button>`).join("")}</div>
-    <div class="row2"><input class="search" id="xq" placeholder="Search foods" value="${esc(E.q)}"></div>
-    <div class="seg wide vseg" id="vw">${[["list", "Ranked"], ["table", "Table"], ["finder", "Finder"], ["chart", "Chart"]].map(([v, l]) => `<button data-v="${v}" class="${E.view === v ? "on" : ""}">${l}</button>`).join("")}</div>
+  // Two short rows: what you're looking for, then where, ranked by what, and the filters. Each opens a sheet with its
+  // choices, so the foods themselves start near the top of the screen.
+  const mk = markets.find((m) => m[0] === E.market) || markets[0], SHORT = Object.fromEntries(BOARDS.map(([k, l]) => [k, l]));
+  const mbadge = (id, n) => id === "all" ? `<span class="sbadge" style="width:${n}px;height:${n}px;background:#17261D">${icon("store", n * 0.55)}</span>` : id === "usda" ? `<span class="sbadge" style="width:${n}px;height:${n}px;background:#2F9E5F">${icon("book-open", n * 0.55)}</span>` : storeBadge(storeById(id), n, S.logo);
+  const sortName = () => SHORT[E.sort] || (SORTS.find((x) => x[0] === E.sort) || SORTS[0])[1];
+  const nOn = () => (E.cat ? 1 : 0) + (E.noUPF ? 1 : 0) + (E.fit ? 0 : 1) + (S.explore.showAll && !["aldi", "usda"].includes(E.market) ? 1 : 0) + (E.view !== "list" ? 1 : 0);
+  box.innerHTML = `<div class="xbar1"><div class="xfind">${icon("search", 17)}<input id="xq" type="search" enterkeyhint="search" placeholder="Search foods" aria-label="Search foods" value="${esc(E.q)}"></div>
+      <button class="xfil" id="xfil" aria-label="Filters and view"><svg class="ic" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><i id="xn"></i></button></div>
+    <div class="xbar2"><button class="xpick" id="xmk">${mbadge(mk[0], 22)}<span>${esc(mk[1])}</span>${icon("chevron-right", 14)}</button><button class="xpick" id="xso"><span id="xsl"></span>${icon("chevron-right", 14)}</button></div>
     ${E.view === "finder" ? finderUI(E) : ""}${E.view === "chart" ? `<div class="sortrow"><label class="srv">X <select id="cxk">${AXES.map(([k, l]) => `<option value="${k}"${(E.cx || "kcal") === k ? " selected" : ""}>${l}</option>`).join("")}</select></label><label class="srv">Y <select id="cyk">${AXES.map(([k, l]) => `<option value="${k}"${(E.cy || "pro") === k ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>` : ""}
-    <div class="filters" id="xc">${[["", "All"]].concat(CATS.map((c) => [c, c]), [["Brands", "Brands"]]).map(([k, l]) => `<button class="fchip${E.cat === k ? " on" : ""}" data-c="${esc(k)}">${l}</button>`).join("")}</div>
-    <div class="sortrow"><select id="xs">${SORTS.filter(([k]) => E.market !== "usda" || !["ppd", "kpd", "per100"].includes(k)).map(([k, l]) => `<option value="${k}"${E.sort === k ? " selected" : ""}>${l}</option>`).join("")}</select></div>
-    <div class="xflt"><label class="chkrow"><input type="checkbox" id="xf" ${E.fit ? "checked" : ""}> Fits my diet</label><label class="chkrow"><input type="checkbox" id="xu" ${E.noUPF ? "checked" : ""}> Hide ultra-processed</label>${E.market !== "aldi" && E.market !== "usda" ? `<label class="chkrow"><input type="checkbox" id="xa" ${S.explore.showAll ? "checked" : ""}> Include unpriced</label>` : ""}</div>
     <div id="xins"></div><p class="small muted" id="xsub"></p><div id="xr"><p class="muted center">Loading…</p></div><div id="cmpbar"></div>`;
-  const set = (k, v) => { E[k] = v; save(); draw(); };
-  $$("[data-m]", box).forEach((b) => b.onclick = () => { E.market = b.dataset.m; save(); redraw(); });
-  $$("[data-b]", box).forEach((b) => b.onclick = () => { $$("[data-b]", box).forEach((x) => x.classList.toggle("on", x === b)); $("#xs", box).value = b.dataset.b; set("sort", b.dataset.b); });
-  $$("[data-c]", box).forEach((b) => b.onclick = () => { $$("[data-c]", box).forEach((x) => x.classList.toggle("on", x === b)); set("cat", b.dataset.c); });
-  $("#xs", box).onchange = (e) => { $$("[data-b]", box).forEach((x) => x.classList.toggle("on", x.dataset.b === e.target.value)); set("sort", e.target.value); };
+  const heads = () => { $("#xsl", box).textContent = sortName(); const n = nOn(); $("#xn", box).textContent = n || ""; $("#xfil", box).classList.toggle("on", n > 0); };
+  const set = (k, v) => { E[k] = v; save(); heads(); draw(); };
+  const priced = ["ppd", "kpd", "per100", "c30", "fpd"], sorts = SORTS.filter(([k]) => E.market !== "usda" || !priced.includes(k));
+  $("#xmk", box).onclick = () => sheet(`<h2>Where</h2><div class="xlist">${markets.map(([id, l]) => `<button class="xopt${E.market === id ? " on" : ""}" data-m="${id}">${mbadge(id, 30)}<span><b>${esc(l)}</b></span>${E.market === id ? icon("check", 18) : ""}</button>`).join("")}</div>`, (sh, close) => {
+    $$("[data-m]", sh).forEach((b) => b.onclick = () => { E.market = b.dataset.m; save(); close(); redraw(); }); });
+  $("#xso", box).onclick = () => { const top = BOARDS.map((b) => b[0]), li = ([k, l, , , why]) => `<button class="xopt${E.sort === k ? " on" : ""}" data-s="${k}"><span><b>${SHORT[k] || l}</b>${why ? `<em>${why}</em>` : ""}</span>${E.sort === k ? icon("check", 18) : ""}</button>`;
+    sheet(`<h2>Rank foods by</h2><div class="xlist">${sorts.filter((x) => top.includes(x[0])).map(li).join("")}</div><h3>More</h3><div class="xlist">${sorts.filter((x) => !top.includes(x[0])).map(li).join("")}</div>`, (sh, close) => {
+      $$("[data-s]", sh).forEach((b) => b.onclick = () => { close(); set("sort", b.dataset.s); }); }); };
+  $("#xfil", box).onclick = () => sheet(`<h2>Filters</h2><h3>Kind of food</h3><div class="xchips">${[["", "All"]].concat(CATS.map((c) => [c, c]), [["Brands", "Brands"]]).map(([k, l]) => `<button class="fchip${E.cat === k ? " on" : ""}" data-c="${esc(k)}">${l}</button>`).join("")}</div>
+    <h3>Show</h3><label class="chkrow"><input type="checkbox" id="xf" ${E.fit ? "checked" : ""}> Only what fits my diet</label><label class="chkrow"><input type="checkbox" id="xu" ${E.noUPF ? "checked" : ""}> Hide ultra-processed</label>${E.market !== "aldi" && E.market !== "usda" ? `<label class="chkrow"><input type="checkbox" id="xa" ${S.explore.showAll ? "checked" : ""}> Include foods with no price yet</label>` : ""}
+    <h3>View</h3><div class="seg wide vseg" id="vw">${[["list", "Ranked"], ["table", "Table"], ["finder", "Finder"], ["chart", "Chart"]].map(([v, l]) => `<button data-v="${v}" class="${E.view === v ? "on" : ""}">${l}</button>`).join("")}</div>
+    <button class="btn big" data-close>Show foods</button>`, (sh, close) => {
+    $$("[data-c]", sh).forEach((b) => b.onclick = () => { $$("[data-c]", sh).forEach((x) => x.classList.toggle("on", x === b)); set("cat", b.dataset.c); });
+    $("#xf", sh).onchange = (e) => set("fit", e.target.checked); $("#xu", sh).onchange = (e) => set("noUPF", e.target.checked);
+    const xa = $("#xa", sh); if (xa) xa.onchange = (e) => { S.explore.showAll = e.target.checked; save(); redraw(); };
+    $$("#vw button", sh).forEach((b) => b.onclick = () => { E.view = b.dataset.v; save(); close(); redraw(); }); });
+  heads();
   let tm; $("#xq", box).oninput = (e) => { clearTimeout(tm); tm = setTimeout(() => set("q", e.target.value.toLowerCase()), 200); };
-  $("#xf", box).onchange = (e) => set("fit", e.target.checked); $("#xu", box).onchange = (e) => set("noUPF", e.target.checked);
-  const xa = $("#xa", box); if (xa) xa.onchange = (e) => { S.explore.showAll = e.target.checked; save(); redraw(); };
-  $$("#vw button", box).forEach((b) => b.onclick = () => { E.view = b.dataset.v; save(); redraw(); });
   const cxk = $("#cxk", box); if (cxk) { cxk.onchange = (e) => set("cx", e.target.value); $("#cyk", box).onchange = (e) => set("cy", e.target.value); }
   if (E.view === "finder") bindFinder(box, E, () => draw());
   let all = [];
@@ -105,12 +115,13 @@ export function explore(box, redraw) {
     // quick answers: the cheapest 30 g of protein, the cheapest lean protein, and what a day of calories costs
     const pr = r.filter((x) => x.price && x.g && x.m.pro >= 5 && x.m.p100k >= 4), ins = [], c30 = (x) => 30 / x.m.pro * 100 / x.g * x.price;
     const a1 = pr.slice().sort((x, y) => c30(x) - c30(y))[0], a2 = pr.filter((x) => x.m.p100k >= 10).sort((x, y) => c30(x) - c30(y))[0];
-    if (a1) ins.push(["dumbbell", "Cheapest 30 g of protein", `${esc(a1.name)}: ${money(c30(a1))} for ${Math.round(30 / a1.m.pro * 100)} g (${Math.round(30 / a1.m.pro * a1.m.kcal)} kcal)`]);
-    if (a2 && a2 !== a1) ins.push(["flame", "Cheapest lean protein", `${esc(a2.name)}: ${money(c30(a2))} for 30 g protein at ${Math.round(30 / a2.m.pro * a2.m.kcal)} kcal`]);
-    $("#xins", box).innerHTML = ins.length ? `<div class="insights">${ins.map(([ic, h, t]) => `<div class="ins">${icon(ic, 18)}<span><b>${h}</b><em>${t}</em></span></div>`).join("")}</div>` : "";
-    $("#xsub", box).textContent = `${r.length.toLocaleString()} foods · ${why || label}${["ppd", "kpd", "per100"].includes(k) ? " · uses each package's real price and size" : ""}${E.market === "aldi" ? ". ALDI products use the USDA nutrition of the matching food; brands use their own label." : ""}`;
+    if (a1) ins.push(["dumbbell", "Cheapest 30 g of protein", `<strong>${money(c30(a1))}</strong> ${esc(a1.name)}`]);
+    if (a2 && a2 !== a1) ins.push(["flame", "Cheapest lean protein", `<strong>${money(c30(a2))}</strong> ${esc(a2.name)}, per 30 g`]);
+    $("#xins", box).innerHTML = ins.length ? `<div class="insights two">${ins.map(([ic, h, t]) => `<div class="ins">${icon(ic, 18)}<span><b>${h}</b><em>${t}</em></span></div>`).join("")}</div>` : "";
+    $("#xsub", box).textContent = `${r.length.toLocaleString()} foods · ${(label[0] + label.slice(1))}`;
+    const about = `${["ppd", "kpd", "per100", "c30", "fpd"].includes(k) ? "Uses each package's real price and size. " : ""}${E.market === "aldi" ? "ALDI products use the USDA nutrition of the matching food; brands use their own label." : ""}`;
     const X = $("#xr", box);
-    if (!r.length) { X.innerHTML = `<div class="empty-state">${icon("search", 36)}<p>${E.market !== "aldi" && E.market !== "usda" && !S.explore.showAll ? "No real prices at this store yet. Log a grocery run there, or tick “Include unpriced”." : "Nothing matches. Try fewer filters."}</p></div>`; return; }
+    if (!r.length) { X.innerHTML = `<div class="empty-state">${icon("search", 36)}<p>${E.market !== "aldi" && E.market !== "usda" && !S.explore.showAll ? "No real prices at this store yet. Log a grocery run there, or turn on “Include foods with no price yet” in the filters." : "Nothing matches. Try fewer filters."}</p></div>`; return; }
     if (E.view === "chart") { const pts = r.filter((x) => x.m[E.cx || "kcal"] != null && x.m[E.cy || "pro"] != null).slice(0, 300); X.innerHTML = scatter(pts, E.cx || "kcal", E.cy || "pro"); $$("[data-i]", X).forEach((d) => d.onclick = () => profile(pts[+d.dataset.i], all, E)); return; }
     if (E.view === "table") { X.innerHTML = table(r, E, k); bindTable(X, r, all, E, draw); return; }
     X.innerHTML = shown.map((x, i) => { const v = x.m[k], w = dir > 0 ? Math.max(4, v / top * 100) : Math.max(4, (r[r.length - 1].m[k] ? top / Math.max(v, 1e-6) : 1) * 100);
@@ -118,7 +129,7 @@ export function explore(box, redraw) {
         <em>${x.price != null ? `${money(x.price)}${x.size ? " · " + esc(x.size) : ""}${x.orig ? ` <i class="pill good">sale</i>` : ""}` : esc(x.cat || "")}</em>
         <span class="xstats"><i>${Math.round(x.m.kcal)} kcal</i><i>${x.m.pro.toFixed(1)} g protein</i>${x.m.per100 != null ? `<i>${money(x.m.per100)}/100 g</i>` : ""}<small>per 100 g</small></span></span>
         <span class="xv"><b>${fmt(k, v)}</b><small>${unit}</small><span class="xbar"><i style="width:${Math.min(100, w)}%"></i></span></span></button>
-        <button class="xc${E.cmp.includes(x.key) ? " on" : ""}" data-k="${esc(x.key)}" aria-label="Compare">${icon(E.cmp.includes(x.key) ? "check" : "plus", 16)}</button></div>`; }).join("") + (r.length > 120 ? `<p class="small muted center">Top 120 of ${r.length.toLocaleString()}. Search or filter to dig deeper.</p>` : "");
+        <button class="xc${E.cmp.includes(x.key) ? " on" : ""}" data-k="${esc(x.key)}" aria-label="Compare">${icon(E.cmp.includes(x.key) ? "check" : "plus", 16)}</button></div>`; }).join("") + (r.length > 120 ? `<p class="small muted center">Top 120 of ${r.length.toLocaleString()}. Search or filter to dig deeper.</p>` : "") + (about ? `<p class="small muted center">${about}</p>` : "");
     $$(".xmain", X).forEach((b) => b.onclick = () => profile(shown[+b.dataset.i], all, E));
     $$(".xc", X).forEach((b) => b.onclick = () => { const key = b.dataset.k, j = E.cmp.indexOf(key); if (j >= 0) E.cmp.splice(j, 1); else { if (E.cmp.length >= 3) E.cmp.shift(); E.cmp.push(key); } save(); draw(); });
     cmpBar();
