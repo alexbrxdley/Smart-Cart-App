@@ -97,12 +97,12 @@ def lamp(col,e,x,y,z,r=.03):
     d=bpy.data.lights.new("p","POINT"); d.energy=e; d.color=col; d.shadow_soft_size=r; o=bpy.data.objects.new("p",d); C.objects.link(o); o.location=(x,y,z)
     if ORG[0] is not None: o.location=ORG[0]@Vector((x,y,z))
     o.lightgroup=CUR[0]; o.visible_camera=False; o.visible_glossy=False; return o
-SC=dict(airfryer=1.22,instantpot=1.22,crockpot=1.2,ricecooker=1.24,waffle=1.26,paninipress=1.24,grill=1.14,foodprocessor=1.24,toaster=1.32,kettle=1.36,blender=1.34,mixer=1.34)
+SC=dict(airfryer=1.4,instantpot=1.4,crockpot=1.32,ricecooker=1.42,waffle=1.5,paninipress=1.45,grill=1.3,foodprocessor=1.42,toaster=1.32,kettle=1.36,blender=1.34,mixer=1.34)
 def tool(id,x,y,z,rz=0,s=1.0):
     s*=SC.get(id,1); CUR[0]=id; ORG[0]=Matrix.LocRotScale(Vector((x,y,z)),__import__("mathutils").Euler((0,0,rz)),Vector((s,s,s)))
 def end(): CUR[0]=None; ORG[0]=None
 # ------------------------------------------------------------------ the room (x right, y away from us, z up; the back wall at y=1.9)
-W=4.6; BW=1.95
+W=2.74; BW=1.95      # (a tall, narrow kitchen: all of it fits an upright phone window, nothing to scroll to)
 box(W+2,7,.05,0,-.6,-.025,oakF,0); box(W+2,.1,3.4,0,BW+.05,1.7,wallp,0); 
 # left wall with a tall window (the daylight), right wall
 box(.12,1.0,3.4,-W/2-.06,1.45,1.7,wallp,0); box(.12,3.4,.95,-W/2-.06,-.75,.475,wallp,0); box(.12,3.4,.65,-W/2-.06,-.75,3.08,wallp,0); box(.12,1.6,3.4,-W/2-.06,-3.25,1.7,wallp,0); box(.12,7,3.4,W/2+.06,-.6,1.7,wallp,0)
@@ -123,7 +123,7 @@ def door(x,z,w,h,y,m=green,handle="v"):
         cyl(.0062,.15,x+handle*(w/2-.03),y-.06,z,brass,.002,None,24)
 for sx in(-1,1):
     x0=sx*(.40+(W/2-.40)/2); w=W/2-.40; box(w,D-.03,.78,x0,BW-D/2+.015,.49,green,.002); box(w,D-.1,.1,x0,BW-D/2+.05,.05,matte,0)
-    n=3
+    n=2
     for k in range(n):
         cx=sx*(.40+(k+.5)*w/n); door(cx,.78,w/n,.185,yF,handle="h"); door(cx,.385,w/n,.565,yF,handle=(-1)**k)
     box(w+.0,D+.03,.035,x0,BW-D/2-.012,CT-.0175,stone,.004)
@@ -131,15 +131,15 @@ box(W,.012,.62,0,BW-.006,CT+.31,tile,0)
 box(W,.014,.03,0,BW-.007,CT+.635,oak,.003)
 # open oak shelves either side, with the things a kitchen has
 for sx in(-1,1):
-    box(1.42,.24,.036,sx*1.36,BW-.12,1.92,oak,.004)
-    for dx in(-.5,.5): box(.022,.2,.02,sx*1.36+dx,BW-.10,1.892,brass,.003)
+    box(.80,.24,.036,sx*.93,BW-.12,1.92,oak,.004)
+    for dx in(-.28,.28): box(.022,.2,.02,sx*.93+dx,BW-.10,1.892,brass,.003)
 def plate_stack(x,y,z,n,r):
     for k in range(n): lathe([(.0,.0),(r*.6,.0),(r*.66,.004),(r,.018),(r*.99,.021),(r*.64,.008),(0,.006)],x,y,z+k*.0085,ceramic,64,None,False)
 def bowl(x,y,z,r,m,h=None):
     h=h or r*.55; lathe([(r*.35,0),(r*.4,0),(r*.42,.006),(r*.72,h*.42),(r*.95,h*.85),(r,h),(r*.965,h),(r*.7,h*.46),(r*.38,.016),(0,.014)],x,y,z,m,72,None,False)
-plate_stack(-1.86,BW-.13,1.938,7,.105); bowl(-1.60,BW-.13,1.938,.085,ceramic); bowl(-1.60,BW-.13,1.966,.083,green); 
-for k,(x,m) in enumerate([(-1.36,glass),(-1.25,glass),(-1.14,glass)]): lathe([(0,0),(.030,0),(.034,.004),(.036,.10),(.034,.10),(.032,.006),(0,.005)],x,BW-.12,1.938,m,48,None,False)
-lathe([(.045,0),(.052,.01),(.05,.07),(.04,.095),(.041,.1),(.036,.1),(.034,.09),(.045,.06),(0,.055)],-.86,BW-.12,1.938,mat("terra",(.52,.24,.14),.8),48,None,False)
+plate_stack(-1.18,BW-.13,1.938,7,.105); bowl(-.95,BW-.13,1.938,.085,ceramic); bowl(-.95,BW-.13,1.966,.083,green); 
+for k,(x,m) in enumerate([(-.80,glass)]): lathe([(0,0),(.030,0),(.034,.004),(.036,.10),(.034,.10),(.032,.006),(0,.005)],x,BW-.12,1.938,m,48,None,False)
+lathe([(.045,0),(.052,.01),(.05,.07),(.04,.095),(.041,.1),(.036,.1),(.034,.09),(.045,.06),(0,.055)],-.655,BW-.12,1.938,mat("terra",(.52,.24,.14),.8),48,None,False)
 leaf=mat("leaf",(.08,.20,.05),.42,sub=.1)
 def plant(x,y,z,n,r,droop):
     for k in range(n):
@@ -148,24 +148,22 @@ def plant(x,y,z,n,r,droop):
         for t in(.5,.75,1):
             p=Vector(P[1]).lerp(Vector(P[2]),(t-.5)*2); lw=random.uniform(.014,.024); me=bpy.data.meshes.new("lf"); me.from_pydata([(0,0,0),(lw,.7*lw,.004),(2.4*lw,0,-.004),(lw,-.7*lw,.004)],[],[(0,1,2,3)]); o=bpy.data.objects.new("lf",me); o.matrix_world=Matrix.LocRotScale(p,__import__("mathutils").Euler((random.uniform(-.7,.7),random.uniform(-.3,.9),a+random.uniform(-.9,.9))),None); C.objects.link(o); me.materials.append(leaf); sb=o.modifiers.new("s","SUBSURF"); sb.levels=sb.render_levels=2
             for f in me.polygons: f.use_smooth=True
-plant(-.86,BW-.12,2.03,34,.17,.55)
+plant(-.655,BW-.12,2.03,30,.14,.55)
 cols=[(.45,.12,.08),(.75,.62,.42),(.13,.2,.24),(.55,.42,.2),(.78,.74,.66)]
-for k in range(5): h=random.uniform(.19,.235); box(.026+.007*(k%3),.16,h,.80+k*.036,BW-.11,1.938+h/2,mat("bk%d"%k,cols[k],.6),.002,(0,.0 if k<4 else .16,0))
+for k in range(5): h=random.uniform(.19,.235); box(.026+.007*(k%3),.16,h,.58+k*.036,BW-.11,1.938+h/2,mat("bk%d"%k,cols[k],.6),.002,(0,.0 if k<4 else .16,0))
 jars=[(.05,(.72,.62,.42)),(.05,(.28,.14,.07)),(.05,(.62,.22,.1)),(.05,(.86,.82,.72))]
 for k,(r,c) in enumerate(jars):
-    x=1.20+k*.135; lathe([(0,0),(r-.004,0),(r,.006),(r,.13),(r-.004,.135),(r-.005,.133),(r-.004,.008),(0,.006)],x,BW-.12,1.938,glass,48,None,False); cyl(r-.0065,.09,x,BW-.12,1.99,mat("jar%d"%k,c,.9,bump=((190,190,190),.9,.006)),.004); cyl(r+.002,.018,x,BW-.12,2.082,oak,.004)
-bowl(1.88,BW-.13,1.938,.10,cream); bowl(1.88,BW-.13,1.968,.096,ceramic)
+    x=.86+k*.125; lathe([(0,0),(r-.004,0),(r,.006),(r,.13),(r-.004,.135),(r-.005,.133),(r-.004,.008),(0,.006)],x,BW-.12,1.938,glass,48,None,False); cyl(r-.0065,.09,x,BW-.12,1.99,mat("jar%d"%k,c,.9,bump=((190,190,190),.9,.006)),.004); cyl(r+.002,.018,x,BW-.12,2.082,oak,.004)
 # pendant lights over the island
 warm=(1,.72,.42)
-for x in(-.72,.72):
-    tube([(x,-.62,3.4),(x,-.62,2.9),(x,-.62,2.62)],.004,matte); lathe([(.022,.20),(.03,.17),(.075,.13),(.145,.03),(.16,0),(.156,0),(.14,.03),(.07,.125),(.0,.16)],x,-.62,2.40,brass,72,None,False)
-    b=bpy.data.meshes.new("bulb"); o=lathe([(0,0),(.022,.006),(.032,.028),(.024,.055),(.0,.07)],x,-.62,2.43,mat("bulb",(1,1,1),.3,emis=warm,es=22),40,None,False)
+for x in(-.62,.62):
+    mat("bulb",(1,1,1),.3,emis=warm,es=0)      # (the lamps hang just above the picture: their shades would cover the mixer and the toaster)
     d=bpy.data.lights.new("pd","SPOT"); d.energy=26; d.color=warm; d.spot_size=2.2; d.spot_blend=.8; d.shadow_soft_size=.05; q=bpy.data.objects.new("pd",d); C.objects.link(q); q.location=(x,-.62,2.41)
 # the island
-IX,IY,IZ=1.42,.74,.93; iy=-.80
+IX,IY,IZ=1.12,1.06,.93; iy=-.74
 box(2*IX-.16,2*IY-.22,.79,0,iy,.495,mat("navy",(.055,.085,.10),.45),.003); box(2*IX,2*IY,.045,0,iy,IZ-.0225,walnut,.006)
-for k in range(4):
-    w=(2*IX-.16)/4; cx=-IX+.08+(k+.5)*w; door(cx,.49,w,.72,iy-IY+.11,MATS["navy"],(-1)**k)
+for k in range(3):
+    w=(2*IX-.16)/3; cx=-IX+.08+(k+.5)*w; door(cx,.49,w,.72,iy-IY+.11,MATS["navy"],(-1)**k)
 # ------------------------------------------------------------------ the appliances
 door_gl=mat("doorglass",(.42,.42,.43),.0,trans=1,ior=1.02,spec=.8,coat=1); enamel=mat("enamel",(.10,.11,.13),.35,coat=.4); cavW=mat("cavw",(.62,.62,.60),.4)
 def shell(w,d,h,x,y,z,t,m,inn):   # an open-fronted box: x,z centre, y front
@@ -213,54 +211,45 @@ for dz in(.07,.36): cyl(.007,.05,.186,-.03,dz,chrome,.002,(P2,0,0),20)
 for k in range(16): box(.036,.003,.005,-.33+k*.044,-.001,.405,matte,.001)
 end()
 # --- toaster (left of the range)
-tool("toaster",-.76,yF+.27,CT,.10,1.08); o=box(.30,.17,.185,0,0,.108,cream,.045,seg=8); 
+tool("toaster",-.67,yF+.27,CT,.10,1.08); o=box(.30,.17,.185,0,0,.108,cream,.045,seg=8); 
 for y in(-.034,.034): box(.225,.026,.004,0,y,.2005,steelH,.002); g=box(.205,.015,.006,0,y,.2005,matte,.002); glow(g,(1,.22,.04),34)
 lamp((1,.33,.08),2.2,0,0,.26,.05); box(.29,.16,.018,0,0,.012,matte,.006); box(.014,.05,.10,.151,0,.11,chrome,.003); box(.045,.034,.016,.168,0,.145,black,.006); cyl(.018,.016,.157,-.048,.075,chrome,.004,(0,P2,0),40)
 for y in(-.034,.034): box(.11,.012,.10,-.02,y,.185,mat("bread",(.62,.36,.14),.9,bump=((90,90,90),.8,.004)),.018,seg=6)
 end()
 # --- kettle
-tool("kettle",-1.27,yF+.29,CT,-.5,1.1); cyl(.092,.022,0,0,.011,black,.005); g=lathe([(.083,.0),(.0865,.0),(.0865,.007),(.083,.007)],0,0,.0225,black,72,None,False); glow(g,(.10,.42,1),14); lamp((.2,.5,1),.45,0,-.13,.04,.03)
+tool("kettle",-1.11,yF+.29,CT,-.5,1.1); cyl(.092,.022,0,0,.011,black,.005); g=lathe([(.083,.0),(.0865,.0),(.0865,.007),(.083,.007)],0,0,.0225,black,72,None,False); glow(g,(.10,.42,1),14); lamp((.2,.5,1),.45,0,-.13,.04,.03)
 lathe([(0,.032),(.078,.032),(.086,.04),(.088,.06),(.080,.13),(.064,.19),(.054,.215),(.052,.222)],0,0,0,cream,96); lathe([(.052,.222),(.050,.232),(.034,.245),(.0,.249)],0,0,0,cream,72,None,False); cyl(.010,.022,0,0,.258,brass,.005)
 tube([(.052,0,.215),(.105,0,.222),(.128,0,.17),(.112,0,.09),(.086,0,.062)],.0095,oak); tube([(-.07,0,.085),(-.105,0,.105),(-.118,0,.165),(-.150,0,.198)],.0075,cream); end()
-# utensils in a crock
-ORG[0]=None; lathe([(.05,0),(.056,.005),(.058,.13),(.06,.136),(.053,.136),(.05,.01),(0,.008)],-1.72,yF+.40,CT,ceramic,64,None,False)
-for k,(a,l_) in enumerate([(.2,.29),(1.4,.31),(2.7,.27),(4.0,.30),(5.2,.28)]):
-    p=Vector((-1.72,yF+.40,CT+.02)); q=p+Vector((math.cos(a)*.075,math.sin(a)*.05,l_)); tube([p,(p+q)/2,q],.0055,oak if k%2 else steel)
-    if k%2: o=box(.052,.012,.08,q.x,q.y,q.z+.02,oak,.02,(0,.15*math.cos(a),a*.3),seg=6)
-    else: o=lathe([(0,-.045),(.018,-.03),(.026,0),(.018,.03),(0,.045)],q.x,q.y,q.z+.02,steel,40,None,False); o.scale.y=.35
 # --- blender
-tool("blender",.72,yF+.27,CT,-.15,1.08); lathe([(.088,0),(.093,.008),(.09,.05),(.070,.115),(.062,.128),(.060,.134)],0,0,0,black,96); cyl(.022,.012,0,-.0855,.055,chrome,.003,(P2+.28,0,0),48); g=lathe([(.022,0),(.026,0),(.026,.004),(.022,.004)],0,-.0835,.055,black,48,(P2+.28,0,0),False); glow(g,(.3,1,.5),16); lamp((.4,1,.55),.7,0,-.17,.06,.02)
+tool("blender",.63,yF+.27,CT,-.15,1.08); lathe([(.088,0),(.093,.008),(.09,.05),(.070,.115),(.062,.128),(.060,.134)],0,0,0,black,96); cyl(.022,.012,0,-.0855,.055,chrome,.003,(P2+.28,0,0),48); g=lathe([(.022,0),(.026,0),(.026,.004),(.022,.004)],0,-.0835,.055,black,48,(P2+.28,0,0),False); glow(g,(.3,1,.5),16); lamp((.4,1,.55),.7,0,-.17,.06,.02)
 lathe([(.050,.136),(.052,.15),(.070,.34),(.074,.352),(.070,.352),(.066,.342),(.047,.152),(0,.150)],0,0,0,glass,96,None,False)
 smoothie=mat("berry",(.36,.045,.13),.5,sub=.35,bump=((60,60,60),.5,.01)); lathe([(0,.1515),(.0462,.1535),(.0585,.262),(.050,.266),(0,.2625)],0,0,0,smoothie,96,None,False)
 cyl(.075,.022,0,0,.362,black,.006); cyl(.03,.022,0,0,.383,black,.006); tube([(.066,0,.33),(.115,0,.325),(.12,0,.25),(.088,0,.185),(.054,0,.18)],.0088,black); end()
 # --- stand mixer
-tool("mixer",1.24,yF+.30,CT,-.42,1.02); box(.22,.34,.036,0,.0,.02,blue,.018,seg=8); o=box(.105,.11,.24,0,.12,.145,blue,.04,seg=8)
+tool("mixer",1.06,yF+.30,CT,-.42,1.02); box(.22,.34,.036,0,.0,.02,blue,.018,seg=8); o=box(.105,.11,.24,0,.12,.145,blue,.04,seg=8)
 hd=lathe([(0,-.19),(.03,-.187),(.055,-.165),(.066,-.11),(.070,0),(.066,.10),(.05,.145),(.02,.163),(0,.165)],0,.0,.315,blue,96,(P2,0,0),False); hd.scale=Vector((s_*1 for s_ in(1,1,1)))
 lathe([(.050,0),(.053,0),(.053,.012),(.050,.012)],0,-.165,.315,chrome,64,(P2,0,0),False); cyl(.030,.02,0,-.190,.315,chrome,.005,(P2,0,0),48); box(.012,.20,.012,.066,-.02,.312,chrome,.003); cyl(.017,.035,0,-.085,.245,chrome,.004)
 lathe([(.045,.04),(.052,.042),(.056,.05),(.090,.10),(.103,.17),(.106,.185),(.102,.186),(.098,.17),(.085,.102),(.05,.055),(0,.052)],0,-.085,0,steel,96,None,False); tube([(.10,-.085,.165),(.15,-.085,.16),(.15,-.085,.105),(.092,-.085,.10)],.0065,steel)
 for k in range(6): a=k*math.pi/6; tube([(0,-.085,.235),(.040*math.cos(a),-.085+.040*math.sin(a),.165),(0,-.085,.092),(-.040*math.cos(a),-.085-.040*math.sin(a),.165)],.0016,chrome,cyc=True)
 g=cyl(.0075,.006,.0705,.085,.315,black,.002,(0,P2,0),24); glow(g,(.4,1,.55),60); lamp((1,.86,.62),2.4,0,-.12,.27,.02); end()
-# a bowl of fruit at the far right
-ORG[0]=None; bowl(1.86,yF+.34,CT,.15,walnut,.075)
-for x,y,z,r,c in((1.80,.27,.06,.040,(.55,.05,.03)),(1.90,.25,.06,.041,(.80,.30,.03)),(1.87,.36,.06,.040,(.33,.45,.07)),(1.85,.30,.115,.039,(.82,.33,.03)),(1.94,.33,.075,.038,(.60,.07,.04))): o=lathe([(0,.86*r),(.25*r,.93*r),(.62*r,.80*r),(.93*r,.32*r),(r,-.05*r),(.9*r,-.5*r),(.6*r,-.84*r),(.2*r,-.92*r),(0,-.86*r)],x,yF+y,CT+z,mat("fr%.2f"%c[0],c,.32,sub=.15,bump=((220,220,220),.12,.002)),48,(random.uniform(-.4,.4),random.uniform(-.4,.4),0),False)
 # --- the island, back row: air fryer, instant pot, slow cooker, rice cooker
-r1=iy+.40; r2=iy-.34
-tool("airfryer",-1.06,r1,IZ,.16,1.0); lathe([(.118,0),(.134,.012),(.145,.10),(.142,.20),(.125,.27),(.09,.305),(.0,.315)],0,0,0,matte,128); box(.205,.03,.125,0,-.132,.085,matte,.014,seg=6); box(.036,.075,.05,0,-.176,.10,black,.012,seg=6); box(.03,.004,.044,0,-.2145,.10,chrome,.003)
+r1=iy+.74; r2=iy+.06; r3=iy-.62
+tool("airfryer",-.74,r1,IZ,.16,1.0); lathe([(.118,0),(.134,.012),(.145,.10),(.142,.20),(.125,.27),(.09,.305),(.0,.315)],0,0,0,matte,128); box(.205,.03,.125,0,-.132,.085,matte,.014,seg=6); box(.036,.075,.05,0,-.176,.10,black,.012,seg=6); box(.03,.004,.044,0,-.2145,.10,chrome,.003)
 box(.125,.02,.062,0,-.134,.222,glossB,.012,(-.16,0,0),seg=6); g=box(.062,.003,.022,0,-.1455,.226,black,.002,(-.16,0,0)); glow(g,(.12,.62,1),6); lamp((.25,.65,1),1.5,0,-.24,.24,.04); lathe([(.128,0),(.131,0),(.131,.004),(.128,.004)],0,0,.262,chrome,128,None,False); end()
-tool("instantpot",-.37,r1,IZ,.05,1.02); cyl(.145,.03,0,0,.018,black,.008); lathe([(.142,.03),(.146,.036),(.146,.205),(.150,.212)],0,0,0,steel,128); lathe([(.156,.212),(.160,.218),(.158,.236),(.140,.258),(.085,.272),(.0,.274)],0,0,0,black,128); box(.12,.035,.04,0,0,.285,black,.014,seg=6); cyl(.013,.025,.07,.05,.278,black,.004); 
+tool("instantpot",0,r1,IZ,.05,1.02); cyl(.145,.03,0,0,.018,black,.008); lathe([(.142,.03),(.146,.036),(.146,.205),(.150,.212)],0,0,0,steel,128); lathe([(.156,.212),(.160,.218),(.158,.236),(.140,.258),(.085,.272),(.0,.274)],0,0,0,black,128); box(.12,.035,.04,0,0,.285,black,.014,seg=6); cyl(.013,.025,.07,.05,.278,black,.004); 
 for dx in(-1,1): box(.035,.07,.026,dx*.166,0,.198,black,.01,seg=6)
 box(.155,.02,.135,0,-.142,.112,glossB,.012,seg=6); g=box(.085,.004,.034,0,-.1535,.145,glossB,.004); glow(g,(1,.10,.05),14); lamp((1,.2,.1),1.4,0,-.24,.15,.03)
 for r in range(2):
     for c in range(4): box(.024,.003,.014,-.05+c*.0335,-.1528,.104-r*.026,MATS["key"],.003)
 end()
-tool("crockpot",.37,r1,IZ,-.05,1.0); o=lathe([(.125,0),(.143,.012),(.152,.06),(.154,.145),(.150,.158)],0,0,0,steel,128); o.scale=(1.22,.92,1); o=lathe([(.150,.158),(.160,.163),(.160,.172),(.150,.174)],0,0,0,glossB,128,None,False); o.scale=(1.22,.92,1); o=lathe([(.150,.172),(.146,.186),(.10,.214),(.04,.224),(0,.225)],0,0,0,smoke,128,None,False); o.scale=(1.22,.92,1); stew=lathe([(.147,.152),(.09,.157),(0,.155)],0,0,0,mat("stew",(.36,.09,.02),.3,coat=.5,bump=((38,38,38),1,.02)),96,None,False); stew.scale=(1.2,.9,1)
+tool("crockpot",-.70,r2,IZ,-.05,1.0); o=lathe([(.125,0),(.143,.012),(.152,.06),(.154,.145),(.150,.158)],0,0,0,steel,128); o.scale=(1.22,.92,1); o=lathe([(.150,.158),(.160,.163),(.160,.172),(.150,.174)],0,0,0,glossB,128,None,False); o.scale=(1.22,.92,1); o=lathe([(.150,.172),(.146,.186),(.10,.214),(.04,.224),(0,.225)],0,0,0,smoke,128,None,False); o.scale=(1.22,.92,1); stew=lathe([(.147,.152),(.09,.157),(0,.155)],0,0,0,mat("stew",(.36,.09,.02),.3,coat=.5,bump=((38,38,38),1,.02)),96,None,False); stew.scale=(1.2,.9,1)
 cyl(.018,.026,0,0,.238,black,.008)
 for dx in(-1,1): box(.05,.075,.024,dx*.205,0,.125,black,.01,seg=6)
 box(.10,.012,.05,0,-.136,.062,glossB,.008); cyl(.017,.02,0,-.146,.062,chrome,.004,(P2,0,0),48); g=cyl(.0055,.004,.036,-.143,.062,black,.001,(P2,0,0),24); glow(g,(1,.35,.05),120); lamp((1,.45,.12),1.8,0,-.23,.08,.03); end()
-tool("ricecooker",1.06,r1,IZ,-.18,1.0); lathe([(.108,0),(.122,.01),(.136,.06),(.140,.12),(.137,.165)],0,0,0,white,128); lathe([(.139,.166),(.139,.176),(.125,.205),(.08,.226),(0,.232)],0,0,0,white,128,None,False); lathe([(.1385,.163),(.1405,.165),(.1405,.169),(.1385,.170)],0,0,0,chrome,128,None,False); tube([(-.125,.02,.185),(-.10,.03,.262),(0,.035,.285),(.10,.03,.262),(.125,.02,.185)],.0085,mat("grey",(.45,.45,.44),.4)); cyl(.016,.012,.03,.05,.232,MATS["grey"],.004)
+tool("ricecooker",.74,r1,IZ,-.18,1.0); lathe([(.108,0),(.122,.01),(.136,.06),(.140,.12),(.137,.165)],0,0,0,white,128); lathe([(.139,.166),(.139,.176),(.125,.205),(.08,.226),(0,.232)],0,0,0,white,128,None,False); lathe([(.1385,.163),(.1405,.165),(.1405,.169),(.1385,.170)],0,0,0,chrome,128,None,False); tube([(-.125,.02,.185),(-.10,.03,.262),(0,.035,.285),(.10,.03,.262),(.125,.02,.185)],.0085,mat("grey",(.45,.45,.44),.4)); cyl(.016,.012,.03,.05,.232,MATS["grey"],.004)
 box(.10,.02,.072,0,-.131,.082,MATS["grey"],.02,(-.07,0,0),seg=6); g=box(.05,.004,.017,0,-.1435,.10,glossB,.002,(-.07,0,0)); glow(g,(1,.55,.10),13); box(.034,.012,.018,0,-.144,.067,white,.005); lamp((1,.6,.2),1.3,0,-.22,.10,.03); end()
 # --- front row: waffle maker, panini press, grill, food processor
-tool("waffle",-1.06,r2,IZ,.25,1.0); cyl(.128,.05,0,0,.032,black,.018); g=cyl(.105,.006,0,0,.059,castI,.002); glow(g,(1,.40,.09),1.5); waf=mat("waf",(.66,.37,.12),.7,sub=.1); cyl(.100,.013,0,0,.066,waf,.005)
+tool("waffle",-.70,r3,IZ,.25,1.0); cyl(.128,.05,0,0,.032,black,.018); g=cyl(.105,.006,0,0,.059,castI,.002); glow(g,(1,.40,.09),1.5); waf=mat("waf",(.66,.37,.12),.7,sub=.1); cyl(.100,.013,0,0,.066,waf,.005)
 for k in range(-4,5):
     L=math.sqrt(max(0,.095**2-(k*.021)**2))*2
     if L>.03: box(L,.006,.008,0,k*.021,.0755,waf,.002); box(.006,L,.008,k*.021,0,.0755,waf,.002)
@@ -268,31 +257,31 @@ box(.05,.075,.02,0,-.15,.036,black,.008,seg=6); ORG[0]=ORG[0]@Matrix.Translation
 for k in range(-4,5):
     L=math.sqrt(max(0,.10**2-(k*.021)**2))*2
     if L>.03: box(L,.008,.010,0,k*.021,.002,castI,.002); box(.008,L,.010,k*.021,0,.002,castI,.002)
-box(.05,.075,.02,0,-.15,.026,black,.008,seg=6); end(); tool("waffle",-1.06,r2,IZ,.25,1); lamp((1,.5,.16),2.6,0,-.02,.16,.05); g=cyl(.005,.004,.07,-.112,.04,black,.001,(P2,0,.55),20); glow(g,(.4,1,.4),80); end()
-tool("paninipress",-.37,r2,IZ,.06,1.0); box(.30,.25,.045,0,0,.034,black,.014,seg=6); g=box(.262,.215,.006,0,0,.059,castI,.002); glow(g,(1,.24,.05),1.6)
+box(.05,.075,.02,0,-.15,.026,black,.008,seg=6); end(); tool("waffle",-.70,r3,IZ,.25,1); lamp((1,.5,.16),2.6,0,-.02,.16,.05); g=cyl(.005,.004,.07,-.112,.04,black,.001,(P2,0,.55),20); glow(g,(.4,1,.4),80); end()
+tool("paninipress",.04,r2,IZ,.06,1.0); box(.30,.25,.045,0,0,.034,black,.014,seg=6); g=box(.262,.215,.006,0,0,.059,castI,.002); glow(g,(1,.24,.05),1.6)
 for k in range(11): box(.262,.007,.008,0,-.10+k*.02,.063,castI,.0025)
 brd=mat("panini",(.70,.44,.19),.85,bump=((120,120,120),.7,.003)); box(.155,.115,.022,0,-.01,.079,brd,.010,(0,0,.08),seg=6); box(.150,.112,.008,0,-.012,.094,mat("cheese",(.90,.55,.10),.35,sub=.2),.003,(0,0,.08)); box(.158,.118,.024,0,-.01,.110,brd,.011,(0,0,.08),seg=6)
 for k in range(5): box(.004,.112,.002,-.055+k*.028,-.01,.1225,mat("char",(.14,.06,.02),.8),.0009,(0,0,.08))
 ORG[0]=ORG[0]@Matrix.Translation((0,.115,.075))@Matrix.Rotation(-.92,4,"X")@Matrix.Translation((0,-.115,0)); box(.30,.25,.05,0,0,.03,steelH,.016,seg=6)
 for k in range(11): box(.262,.007,.008,0,-.10+k*.02,.004,castI,.0025)
 for dx in(-.10,.10): box(.018,.05,.018,dx,-.14,.034,black,.005)
-cyl(.012,.22,0,-.165,.034,black,.004,(0,P2,0),32); end(); tool("paninipress",-.37,r2,IZ,.06,1); lamp((1,.42,.12),2.6,0,-.02,.17,.05); g=cyl(.005,.004,.11,-.1265,.034,black,.001,(P2,0,0),20); glow(g,(1,.2,.1),80); end()
-tool("grill",.38,r2,IZ,-.05,1.0); box(.42,.27,.04,0,0,.032,matte,.016,seg=6); g=box(.36,.21,.004,0,0,.053,castI,.002); glow(g,(1,.20,.03),2.4)
+cyl(.012,.22,0,-.165,.034,black,.004,(0,P2,0),32); end(); tool("paninipress",.04,r2,IZ,.06,1); lamp((1,.42,.12),2.6,0,-.02,.17,.05); g=cyl(.005,.004,.11,-.1265,.034,black,.001,(P2,0,0),20); glow(g,(1,.2,.1),80); end()
+tool("grill",.62,r3,IZ,-.05,1.0); box(.42,.27,.04,0,0,.032,matte,.016,seg=6); g=box(.36,.21,.004,0,0,.053,castI,.002); glow(g,(1,.20,.03),2.4)
 for k in range(15): box(.008,.215,.012,-.168+k*.024,0,.060,castI,.003)
 for dx in(-1,1): box(.05,.10,.018,dx*.225,0,.045,black,.008,seg=6)
 def patty(x,y,a,m,s): o=lathe([(0,0),(.9*s,.002),(s,.010),(.95*s,.019),(.6*s,.024),(0,.023)],x,y,.066,m,48,(0,0,a),False); o.scale=(1.15,.85,1); return o
 salmon=mat("chicken",(.62,.33,.13),.55,sub=.1,bump=((70,70,70),.6,.005)); patty(-.085,.02,.5,salmon,.052); patty(.02,-.03,-.4,salmon,.05)
 for x,y,a in((.115,.05,.2),(.135,0,.05),(.11,-.055,-.1)): lathe([(0,-.06),(.006,-.057),(.007,.02),(.010,.05),(0,.065)],x,y,.073,mat("asp",(.13,.30,.05),.45),24,(0,P2,a),False)
 g=cyl(.012,.016,.17,-.142,.034,chrome,.003,(P2,0,0),40); g2=cyl(.004,.004,.135,-.1365,.034,black,.001,(P2,0,0),20); glow(g2,(1,.15,.05),80); lamp((1,.36,.08),3.2,0,0,.14,.08); end()
-tool("foodprocessor",1.06,r2,IZ,-.22,1.0); box(.215,.20,.105,0,0,.055,white,.03,seg=8); box(.10,.006,.045,0,-.1005,.055,MATS["grey"],.008); 
+tool("foodprocessor",.76,r2,IZ,-.22,1.0); box(.215,.20,.105,0,0,.055,white,.03,seg=8); box(.10,.006,.045,0,-.1005,.055,MATS["grey"],.008); 
 for k in range(3): cyl(.0095,.007,-.03+k*.03,-.105,.055,chrome,.002,(P2,0,0),32)
 g=box(.05,.003,.006,0,-.1042,.077,black,.001); glow(g,(.3,1,.5),30); lamp((.45,1,.55),.7,0,-.2,.08,.02)
 lathe([(.086,.110),(.09,.113),(.099,.225),(.096,.226),(.0875,.117),(0,.115)],0,0,0,glass,96,None,False); pesto=mat("pesto",(.14,.27,.045),.6,bump=((90,90,90),1,.01)); lathe([(0,.1165),(.086,.118),(.0905,.158),(.06,.166),(0,.158)],0,0,0,pesto,96,None,False); lathe([(.101,.226),(.102,.236),(.085,.246),(0,.249)],0,0,0,glass,96,None,False); lathe([(.030,.246),(.031,.31),(.028,.31),(.027,.25)],-.03,.01,0,glass,48,None,False); cyl(.0255,.05,-.03,.01,.305,white,.006); tube([(.098,0,.215),(.145,0,.21),(.145,0,.15),(.092,0,.135)],.009,white); end()
 # a little life on the island: a board with a lemon and herbs, a folded cloth
-ORG[0]=None; o=box(.012+.20,.30,.018,0,iy+.02,IZ+.009,oak,.012,(0,0,P2),seg=6)
+ORG[0]=None; o=box(.012+.20,.30,.018,0,r3+.02,IZ+.009,oak,.012,(0,0,P2),seg=6)
 lem=mat("lemon",(.86,.62,.05),.4,sub=.2,bump=((260,260,260),.3,.002))
-lathe([(0,.040),(.006,.034),(.018,.027),(.0265,.008),(.0265,-.008),(.018,-.027),(.006,-.034),(0,-.038)],-.07,iy+.03,IZ+.045,lem,40,(P2,0,.7),False); lathe([(0,.040),(.006,.034),(.018,.027),(.0265,.008),(.0265,-.008),(.018,-.027),(.006,-.034),(0,-.038)],-.02,iy-.01,IZ+.045,lem,40,(P2,0,-.4),False)
-plant(.08,iy+.02,IZ+.018,16,.075,.8)
+lathe([(0,.040),(.006,.034),(.018,.027),(.0265,.008),(.0265,-.008),(.018,-.027),(.006,-.034),(0,-.038)],-.07,r3+.03,IZ+.045,lem,40,(P2,0,.7),False); lathe([(0,.040),(.006,.034),(.018,.027),(.0265,.008),(.0265,-.008),(.018,-.027),(.006,-.034),(0,-.038)],-.02,r3-.01,IZ+.045,lem,40,(P2,0,-.4),False)
+plant(.08,r3+.02,IZ+.018,16,.075,.8)
 # ------------------------------------------------------------------ daylight
 w=bpy.data.worlds.new("w"); S.world=w; w.use_nodes=True; n=w.node_tree.nodes; n["Background"].inputs[0].default_value=(.62,.74,.95,1); n["Background"].inputs[1].default_value=.42
 sun=bpy.data.lights.new("sun","SUN"); sun.energy=2.5; sun.angle=.018; sun.color=(1,.86,.68); so=bpy.data.objects.new("sun",sun); C.objects.link(so); so.rotation_euler=Vector((1,.42,-.62)).to_track_quat("-Z","Y").to_euler()
@@ -300,9 +289,9 @@ a=bpy.data.lights.new("win","AREA"); a.shape="RECTANGLE"; a.size=3.4; a.size_y=1
 f=bpy.data.lights.new("fill","AREA"); f.size=3.6; f.energy=34; f.color=(1,.95,.88); fo=bpy.data.objects.new("fill",f); C.objects.link(fo); fo.location=(.6,-3.7,3.2); fo.rotation_euler=(Vector((0,.4,.9))-fo.location).to_track_quat("-Z","Y").to_euler(); fo.visible_camera=False
 # ------------------------------------------------------------------ camera and passes
 MODE=sys.argv[4] if len(sys.argv)>4 else "both"
-cam=bpy.data.cameras.new("c"); co=bpy.data.objects.new("c",cam); C.objects.link(co); S.camera=co; co.location=(0,-4.75,3.62); tgt=Vector((0,.12,1.12)); co.rotation_euler=(tgt-co.location).to_track_quat("-Z","Y").to_euler()
-R=S.render; R.engine="CYCLES"; R.resolution_x=1200; R.resolution_y=950; cam.shift_y=-.012; R.resolution_percentage=PCT; cam.sensor_fit="HORIZONTAL"; cam.lens=52; cam.clip_end=50
-cam.dof.use_dof=True; cam.dof.focus_distance=5.2; cam.dof.aperture_fstop=11
+cam=bpy.data.cameras.new("c"); co=bpy.data.objects.new("c",cam); C.objects.link(co); S.camera=co; co.location=(0,-6.1,5.6); tgt=Vector((0,.02,1.08)); co.rotation_euler=(tgt-co.location).to_track_quat("-Z","Y").to_euler()
+R=S.render; R.engine="CYCLES"; R.resolution_x=1000; R.resolution_y=1340; cam.shift_y=.022; R.resolution_percentage=PCT; cam.sensor_fit="HORIZONTAL"; cam.lens=98; cam.clip_end=50
+cam.dof.use_dof=True; cam.dof.focus_distance=7.4; cam.dof.aperture_fstop=11
 cy=S.cycles; cy.samples=SPP; cy.use_adaptive_sampling=False; cy.max_bounces=8; cy.transmission_bounces=8; cy.transparent_max_bounces=6; cy.caustics_reflective=False; cy.caustics_refractive=False; cy.sample_clamp_indirect=4; cy.use_denoising=True; cy.device="CPU"
 vl=S.view_layers[0]; R.image_settings.media_type="MULTI_LAYER_IMAGE"; R.image_settings.file_format="OPEN_EXR_MULTILAYER"; R.image_settings.color_depth="16"
 bpy.context.view_layer.update()

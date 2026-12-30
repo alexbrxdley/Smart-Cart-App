@@ -371,7 +371,7 @@ h2.sec { font-size: 19px; margin: 22px 0 8px; }
 .hr-heart { color: var(--tomato); display: grid; place-items: center; } .hr-heart.beat { animation: beat .35s ease-out; }
 @keyframes beat { 0% { transform: scale(1); } 30% { transform: scale(1.28); } 100% { transform: scale(1); } }
 .hr-q { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); margin: 6px 0; } .hr-q .bar { flex: 1; } .hr-t { margin: 4px 0 8px; }
-.k3d { height: min(64vh, 640px); min-height: 380px; margin: 6px -18px 0; border-radius: 0; background: #EFE7DC; }
+.k3d { aspect-ratio: 1000 / 1340; min-height: 0; margin: 6px -18px 0; border-radius: 0; background: #EFE7DC; }
 .k3d-more { display: flex; flex-direction: row; justify-content: center; width: 100%; align-items: center; gap: 2px; color: var(--muted); font-size: 12px; font-weight: 700; padding: 10px 0 4px; }
 .k3d-more .ic { animation: nudge 1.4s ease-in-out infinite; }
 @keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
@@ -680,3 +680,18 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
 .xopt span:not(.sbadge) { flex: 1; min-width: 0; } .xopt b { display: block; font-size: 15px; } .xopt em { display: block; font-style: normal; font-size: 12.5px; color: var(--muted); margin-top: 2px; } .xopt.on b, .xopt > .ic { color: var(--green-d); } .xopt .sbadge { border-radius: 50%; color: #fff; flex: none; }
 .xchips { display: flex; flex-wrap: wrap; gap: 8px; }
 .insights.two { grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 10px; } .insights.two .ins { padding: 9px 11px; gap: 8px; min-width: 0; } .insights.two .ins > .ic { display: none; } .insights.two .ins > span { min-width: 0; } .insights.two .ins b { font-size: 11.5px; opacity: .75; } .insights.two .ins em { font-size: 13px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* money saved on sales this month (Spending) */
+.saved-m { margin: 12px 0 0; font-weight: 600; } .saved-m b { font-size: 20px; color: var(--green-d); font-variant-numeric: tabular-nums; margin-right: 4px; }
+/* the ring that empties round the seconds you have left to undo */
+.cring { position: relative; width: 28px; height: 28px; flex: none; font-style: normal; } .cring svg { width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke: rgba(255,255,255,.22); stroke-width: 2.4; } .cring .r { stroke: #7fdca4; stroke-dasharray: 100; stroke-linecap: round; animation: cring 5s linear forwards; }
+.cring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; } @keyframes cring { to { stroke-dashoffset: 100; } }
+/* tonight's dinner ideas: cards with depth (js/depth.js) */
+.tonight { overflow: hidden; }
+.dp { position: relative; perspective: 1200px; touch-action: pan-y; user-select: none; -webkit-user-select: none; margin: 4px -16px 0; }
+.dp > .dp-c { position: absolute; left: 50%; top: 6px; transition: transform .5s cubic-bezier(.2,.8,.2,1); cursor: pointer; } .dp > .dp-c::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--bg); opacity: var(--dim, 0); transition: opacity .4s; pointer-events: none; }
+.dcard { width: 218px; padding: 0 0 13px; border-radius: 20px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); text-align: left; overflow: hidden; box-shadow: 0 14px 30px rgba(20,50,30,.16); }
+.dcard > img, .dcard > .rp, .dcard > svg, .dcard > :first-child { display: block; width: 100%; height: 150px; object-fit: cover; border-radius: 0; margin: 0; } .dcard b { display: block; padding: 11px 13px 0; font-size: 15.5px; line-height: 1.2; } .dcard em { display: block; padding: 5px 13px 0; font-style: normal; font-size: 12.5px; color: var(--muted); }
+.dp-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 4px; color: var(--muted); font-size: 13px; font-weight: 600; } .dp-nav[hidden] { display: none; } .dp-n { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
+.dp-a { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--green-d); display: grid; place-items: center; } .dp-a:disabled { opacity: .35; } .dp-a svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ring-in b [data-roll], .ring-in b .rl { font: inherit; color: inherit; } .ring-in b [data-roll] { display: inline; } .ring-in b .rl { display: inline-flex; }

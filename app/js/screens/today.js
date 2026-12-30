@@ -10,6 +10,11 @@ import { logRun } from "../receipt.js";
 import { openRecipe } from "./cook.js";
 import { weekCard, bindWeek, inboxSheet, unread } from "../remind.js";
 import { smartCard, bindSmart, quickAdd } from "./smartui.js";
+import { catList } from "./cook.js";
+import "../depth.js";
+
+// dinner ideas for tonight: what you can mostly make already, then the best for your goal (never what you can't eat)
+function ideas() { const din = (l) => l.filter((r) => r.meals.includes("dinner")), out = din(catList("have")).slice(0, 4); for (const r of din(catList("goal"))) if (out.length < 7 && !out.includes(r)) out.push(r); return out; }
 
 const MEALS = [["breakfast", "Breakfast", "sunrise"], ["lunch", "Lunch", "sun"], ["dinner", "Dinner", "moon"], ["snack", "Snacks", "cookie"]];
 
@@ -24,10 +29,10 @@ export function today(el, nav, sub) {
 
   ${S.family ? `<div class="famrow">${modeSeg()}${S.mode === "family" ? `<p class="small muted">Planning for ${S.answers.members.length} people · ${S.answers.restrictions.length ? "avoiding " + esc(S.answers.restrictions.join(", ")) : "no restrictions"}</p>` : ""}</div>` : ""}
   <section class="card plan-hero">
-    <div class="ph-top">${ring(t.kcal, T.kcal, left < 0 ? "#E4533A" : "#2F9E5F", left >= 0 ? left.toLocaleString() : (-left).toLocaleString(), left >= 0 ? "calories left" : "calories over")}
+    <div class="ph-top">${ring(t.kcal, T.kcal, left < 0 ? "#E4533A" : "#2F9E5F", `<span data-roll="kcal">${Math.abs(left).toLocaleString()}</span>`, left >= 0 ? "calories left" : "calories over")}
       <div class="ph-txt"><span class="goal-chip">${icon(me.goal === "lose" ? "trending-down" : me.goal === "gain" ? "dumbbell" : "target", 14)} ${GOALS[me.goal] || "Your goal"}</span><p>${planSentence()}</p>
       <p class="small muted">${Math.round(t.kcal).toLocaleString()} eaten of ${T.kcal.toLocaleString()}${st > 1 ? ` · ${st}-day logging streak` : ""}</p></div></div>
-    ${macroBar("Protein", t.protein, T.protein, "#2F9E5F")}${macroBar("Carbs", t.carbs, T.carbs, "#F3B23C")}${macroBar("Fat", t.fat, T.fat, "#8A5A3B")}
+    ${macroBar("Protein", t.protein, T.protein, "#1F7A47")}${macroBar("Carbs", t.carbs, T.carbs, "#6CC08B")}${macroBar("Fat", t.fat, T.fat, "#A9D8B8")}
     ${coach(t, T, me)}
   </section>
 
@@ -46,6 +51,9 @@ export function today(el, nav, sub) {
       return `<div class="mrow">${es.find((e) => e.img) ? `<img class="mthumb" src="${es.find((e) => e.img).img}" alt="">` : `<span class="mic">${icon(ic, 18)}</span>`}<div class="mrow-m"><b>${l}</b>${es.length ? `<em>${esc([...new Set(es.map((e) => e.dish || e.name))].join(", "))}</em>` : pr ? `<em>Planned: ${esc(pr.name)}</em>` : `<em class="muted">Nothing yet</em>`}</div>
         ${es.length ? `<b class="kc">${Math.round(kc)}</b>` : pr ? `<button class="chip" data-cook="${pr.id}">Cook it</button>` : `<button class="chip ghost" data-log="${m}">Log</button>`}</div>`; }).join("")}</section>
 
+  ${(() => { const L = ideas(); return L.length > 2 ? `<section class="card tonight"><div class="card-h"><b>Ideas for tonight</b><button class="link" data-a="cook">All recipes ›</button></div>
+    <div class="deck">${L.map((r) => { const i = recipeInfo(r).per; return `<button class="dcard" data-idea="${r.id}">${recipePic(r)}<b>${esc(r.name)}</b><em>${r.min} min · ${Math.round(i.kcal)} kcal · ${Math.round(i.protein)} g protein</em></button>`; }).join("")}</div></section>` : ""; })()}
+
   <section class="card"><div class="card-h"><b>Weight</b><button class="link" id="wlog">${icon("plus", 16)} Log weight</button></div>
     ${lw ? `<div class="wrow"><div><b class="bignum">${lw.toFixed(1)}</b> <span class="muted">lb</span>${tr ? `<p class="small ${(me.goal === "lose" ? tr.perWeek < 0 : tr.perWeek > 0) ? "good" : "muted"}">${tr.perWeek > 0 ? "+" : ""}${tr.perWeek.toFixed(1)} lb a week lately</p>` : ""}</div>${spark(S.weights.slice(-14).map((w) => w.lb))}</div>
       ${eta ? `<p class="small">${eta.done ? `You've reached your goal of ${me.goalLb} lb. Nice work.` : `${eta.left.toFixed(1)} lb to go. At ${me.pace || (me.goal === "lose" ? 1 : 0.5)} lb a week you'll reach ${me.goalLb} lb around <b>${eta.date.toLocaleDateString(undefined, { month: "long", day: "numeric" })}</b>.`}</p>` : ""}`
@@ -59,6 +67,7 @@ export function today(el, nav, sub) {
     ${lt ? `<p class="small muted">Last run: ${money(lt.total)} at ${esc(storeById(lt.store).name)}, ${new Date(lt.day + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric" })} · ${lt.items.length} items</p>` : `<p class="small muted">Log a grocery run with a photo of the receipt and your spending, prices and kitchen update by themselves.</p>`}</section>`;
 
   $("#acct", el).onclick = () => nav("account");
+  const deck = $(".deck", el); if (deck) { window.SCDepth(deck, { onOpen: (c) => openRecipe(RECIPES.find((r) => r.id === c.dataset.idea), { after: redraw }) }); }
   const redraw = () => today(el, nav);
   bindMode(el, () => today(el, nav));
   $("#bell", el).onclick = () => inboxSheet(redraw, nav); bindWeek(el, redraw); bindSmart(el, redraw);

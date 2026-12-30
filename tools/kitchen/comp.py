@@ -18,7 +18,7 @@ for k in range(1,16):   # one clean shape per tool: small gaps filled; the stove
     else: r=max(3,W//200)|1; f=cv2.morphologyEx(m,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(r,r)))
     idx[(f>0)&((idx==0)|((k==1)&(idx==2)))]=k
 P={q.name():list(q.channels.values()) for q in OpenEXR.File(I+"/base.exr").parts}; z=P["ViewLayer.Depth"][0].pixels.astype(np.float32)
-z=np.clip(z,3,9); d=((1/z-1/9)/(1/3-1/9)*255).astype(np.uint8); d=cv2.GaussianBlur(cv2.dilate(d,np.ones((5,5))),(0,0),4*W/1200)
+z=np.clip(z,5.5,10.5); d=((1/z-1/10.5)/(1/5.5-1/10.5)*255).astype(np.uint8); d=cv2.GaussianBlur(cv2.dilate(d,np.ones((5,5))),(0,0),4*W/1200)
 Image.fromarray(np.dstack([cv2.medianBlur(idx,3)*16,d,np.zeros_like(d)])).save(O+"/map.png",optimize=True)
 # the lights, packed on one sheet
 ims={}

@@ -212,7 +212,7 @@ function kitchen(q) {
   import("./kitchen3d.js").then(async ({ mountKitchen, webglOK, loadKitchen }) => { const host = $("#k3d", q); if (!host) return;
     if (!webglOK()) { host.style.height = "auto"; host.style.minHeight = "0"; host.innerHTML = `<p class="small muted center">Your browser can't show the 3D kitchen. Pick your tools below.</p>`; return; }
     await loadKitchen(); if (!host.isConnected) return; host.innerHTML = ""; k3d = await mountKitchen(host, a.tools.slice(), (id, on) => mark(id, on));
-    host.insertAdjacentHTML("beforeend", `<span class="k3d-count" id="kc"></span><span class="k3d-tip">Tap what you have · drag to look around</span>`); count();
+    host.insertAdjacentHTML("beforeend", `<span class="k3d-count" id="kc"></span><span class="k3d-tip">Tap what you have</span>`); count();
   }).catch(() => { const h = $("#k3d", q); if (h) { h.style.height = "auto"; h.innerHTML = `<p class="small muted center">Couldn't load the 3D kitchen. Pick your tools below.</p>`; } });
 }
 

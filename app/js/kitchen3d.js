@@ -59,45 +59,46 @@ export async function mountKitchen(host, selected, onToggle) {
   const toolAt = (u, v) => { const x = Math.floor(u * mc.width), y = Math.floor(v * mc.height); if (x < 0 || y < 0 || x >= mc.width || y >= mc.height) return null; const k = Math.round(px[(y * mc.width + x) * 4] / 16); if (k) return ids[k - 1];
     let best = null, bd = 0.045; for (const id of ids) { const b = K.at[id], dx = Math.max(b[0] - u, 0, u - b[2]), dy = Math.max(b[1] - v, 0, v - b[3]) / A, d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = id; } } return best; };
 
-  // ---------------------------------------------------------------- what part of the picture you see (drag to look around)
-  let W = 0, H = 0, vw = 1, vh = 1, pan = 0, room = 0;    // pan runs from -1 (left end) to 1 (right end)
-  function size() { const w = host.clientWidth || 360; if (w === W) return; W = w; H = Math.round(Math.min(W * 1.04, Math.max(380, Math.min(innerHeight * 0.64, 640)))); host.style.height = H + "px"; host.style.minHeight = "0";
-    const dpr = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + "px"; gl.viewport(0, 0, cv.width, cv.height);
-    const s = Math.max(W / A, H) * 1.02, iw = s * A; vw = W / iw; vh = H / s; room = (1 - vw) / 2; }
-  const left = () => 0.5 - vw / 2 + pan * room, topY = () => 0.5 - vh / 2, par = () => pan * -0.018;
+  // ---------------------------------------------------------------- the whole kitchen, always: the window has the picture's own shape, so nothing is off to the side
+  let W = 0, H = 0, lean = 0, aim = 0; const vw = 0.988, vh = 0.988;    // lean: a slight look around as your finger moves over it, back to the middle when you let go
+  function size() { const box = host.parentElement.clientWidth || 360, w = Math.round(Math.min(box, 860 * A)); if (w === W) return; W = w; H = Math.round(W / A);
+    Object.assign(host.style, { width: W >= box - 40 ? "" : W + "px", marginInline: W >= box - 40 ? "" : "auto" }); W = host.clientWidth || W; H = Math.round(W / A); host.style.height = H + "px"; host.style.minHeight = "0";
+    const dpr = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + "px"; gl.viewport(0, 0, cv.width, cv.height); W = w; }
+  const left = () => 0.5 - vw / 2, topY = () => 0.5 - vh / 2, par = () => lean * -0.014;
 
   const on = {}, lev = {}, names = {}; for (const id of ids) { on[id] = selected.includes(id); lev[id] = on[id] ? 1 : 0; }
   const tags = document.createElement("div"); tags.className = "k3d-names"; host.appendChild(tags);
   for (const id of ids) { const n = document.createElement("button"); n.type = "button"; n.className = "k3d-name" + (on[id] ? " on" : ""); n.setAttribute("aria-pressed", on[id]); n.textContent = NAMES[id]; n.dataset.id = id; tags.appendChild(n); names[id] = n; n.addEventListener("click", (e) => { e.stopPropagation(); flip(id); }); }
   function put(id, v) { on[id] = v; names[id].classList.toggle("on", v); names[id].setAttribute("aria-pressed", v); kick(); }
   function flip(id) { put(id, !on[id]); onToggle(id, on[id]); }
-  function placeNames() { for (const id of ids) { const b = K.at[id], el = names[id]; let v = b[1] - 0.008; if (id === "oven") v = b[1] + 0.118; if (id === "microwave") v = b[3] + 0.045; if (id === "stove") v = b[1] + 0.012;
+  function placeNames() { for (const id of ids) { const b = K.at[id], el = names[id]; let v = b[1] - 0.008; if (id === "oven") v = b[1] + 0.034; if (id === "microwave") v = b[3] + 0.045; if (id === "stove") v = b[1] + 0.012;
     const hw = (el.offsetWidth || 44) / 2 + 3, cx = (b[0] + b[2]) / 2 + (id === "mixer" ? 0.022 : id === "blender" ? -0.012 : 0), x = (cx - left()) / vw * W, y = (v - topY()) / vh * H, show = x > -hw * 0.2 && x < W + hw * 0.2;
     el.style.transform = `translate(${Math.max(hw, Math.min(W - hw, x)).toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`; el.style.visibility = show ? "visible" : "hidden"; } }
 
   // ---------------------------------------------------------------- drawing (only while something moves)
-  let raf = 0, alive = true, last = 0, sweep = 0, lost = false, vel = 0, down = null;
+  let raf = 0, alive = true, last = 0, lost = false, down = null;
   const io = "IntersectionObserver" in window ? new IntersectionObserver((e) => { seen = e[e.length - 1].isIntersecting; if (seen) kick(); }) : null; let seen = true; if (io) io.observe(host);
   function frame(now) {
     raf = 0; if (!alive) return; if (!host.isConnected) return dispose(); if (lost || !seen || document.hidden) return;
     size(); const dt = Math.min(50, now - (last || now)); let busy = false; last = now;
     for (const id of ids) { const to = on[id] ? 1 : 0; if (lev[id] !== to) { lev[id] += Math.sign(to - lev[id]) * dt / (to ? 420 : 260); if ((to && lev[id] >= 1) || (!to && lev[id] <= 0)) lev[id] = to; busy = true; } if (on[id] && !calm) busy = true; }
-    if (sweep) { const k = Math.min(1, (now - sweep) / 2600); pan = -Math.sin(k * Math.PI * 2) * 0.9 * (1 - k * 0.35); if (k >= 1) { sweep = 0; pan = 0; } busy = true; }
-    if (!down && Math.abs(vel) > 0.00002) { pan = Math.max(-1, Math.min(1, pan + vel * dt)); vel *= Math.pow(0.994, dt); busy = true; }
+    if (Math.abs(aim - lean) > 0.002) { lean += (aim - lean) * Math.min(1, dt / 160); busy = true; }
     const t = (now / 1000) % 1000; gl.uniform4f(U.view, left(), topY(), vw, vh); gl.uniform2f(U.par, par(), 0); gl.uniform2f(U.px, vw / W * 1.25, vh / H * 1.25); gl.uniform1f(U.t, t);
     gl.uniform1fv(U.on, ids.map((id, i) => { const l = lev[id], e = l * l * (3 - 2 * l), f = FLICKER[id] || 0; return e * (calm ? 1 : 1 + f * 0.09 * (Math.sin(t * 17 + i) * 0.5 + Math.sin(t * 29.3 + i * 2) * 0.5)); }));
     gl.drawArrays(gl.TRIANGLES, 0, 3); placeNames(); if (busy) raf = requestAnimationFrame(frame); else last = 0;
   }
   function kick() { if (!raf && alive) raf = requestAnimationFrame(frame); }
-  cv.addEventListener("pointerdown", (e) => { sweep = 0; vel = 0; down = { x: e.clientX, y: e.clientY, l: e.clientX, t: e.timeStamp, far: false }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
-  cv.addEventListener("pointermove", (e) => { if (!down) return; const dx = e.clientX - down.l; if (Math.abs(e.clientX - down.x) > 6) down.far = true; if (!down.far || !room) return; const d = -dx * vw / W / room; pan = Math.max(-1, Math.min(1, pan + d)); vel = d / Math.max(8, e.timeStamp - down.t) * 0.8; down.l = e.clientX; down.t = e.timeStamp; kick(); });
-  const up = (e) => { const d = down; down = null; if (!d) return; if (e.timeStamp - d.t > 80) vel = 0; if (d.far || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || e.type === "pointercancel") return kick();
+  const look = (e) => { if (calm) return; const r = cv.getBoundingClientRect(); aim = Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1)); kick(); };
+  cv.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY }; });
+  cv.addEventListener("pointermove", (e) => { if (down || e.pointerType === "mouse") look(e); });
+  cv.addEventListener("pointerleave", () => { aim = 0; kick(); });
+  const up = (e) => { const d = down; down = null; if (e.pointerType !== "mouse") { aim = 0; kick(); } if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || e.type === "pointercancel") return;
     const r = cv.getBoundingClientRect(), id = toolAt(left() + (e.clientX - r.left) / r.width * vw, topY() + (e.clientY - r.top) / r.height * vh); if (id) flip(id); };
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
   cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; }); cv.addEventListener("webglcontextrestored", () => { lost = false; start(); W = 0; kick(); });
   addEventListener("resize", kick); document.addEventListener("visibilitychange", kick);
   function dispose() { if (!alive) return; alive = false; cancelAnimationFrame(raf); if (io) io.disconnect(); removeEventListener("resize", kick); document.removeEventListener("visibilitychange", kick); const x = gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); }
-  size(); if (room > 0.04 && !calm) sweep = performance.now() + 500, setTimeout(() => { if (sweep) { sweep = performance.now(); kick(); } }, 500);
+  size();
   kick();
   return { set: (id, v) => { if (id in on) put(id, v); }, dispose };
 }

@@ -1,6 +1,7 @@
 // The app shell: welcome and setup for new people, then five tabs.
 import { S, $, $$, save } from "./core.js";
 import { icon } from "./icons.js";
+import "./roll.js";
 import { welcome } from "./onboarding.js";
 import { today } from "./screens/today.js";
 import { cook } from "./screens/cook.js";
