@@ -1,5 +1,5 @@
 {
-  "appId": "com.smartcart.app",
+  "appId": "com.smartcartapp.grocery",
   "appName": "Smart Cart",
   "webDir": "www",
   "backgroundColor": "#000000",
@@ -7,10 +7,6 @@
     "androidScheme": "https"
   },
   "plugins": {
-    "SplashScreen": {
-      "backgroundColor": "#000000",
-      "launchShowDuration": 600
-    },
     "LocalNotifications": {
       "smallIcon": "ic_stat_smart_cart",
       "iconColor": "#52BD4A"

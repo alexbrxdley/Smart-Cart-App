@@ -1,0 +1,16 @@
+{
+  "version": "1.0.0",
+  "scheme": "smartcart",
+  "background": "#000000",
+  "iosOrientations": ["UIInterfaceOrientationPortrait"],
+  "iosBackgroundModes": [],
+  "iosPush": false,
+  "iosPermissions": {
+    "NSCameraUsageDescription": "Smart Cart uses the camera to scan barcodes, receipts, your fridge and your meals, and for the body tests you start.",
+    "NSMicrophoneUsageDescription": "Only used if you record a video while choosing a photo.",
+    "NSPhotoLibraryUsageDescription": "Smart Cart can read a photo you pick of a barcode, receipt, fridge or meal.",
+    "NSMotionUsageDescription": "Counts movement in the fitness tests you start, and tilts the 3D look as you tilt your phone.",
+    "NSLocationWhenInUseUsageDescription": "Measures the distance of a timed run or walk test while you do it."
+  },
+  "androidPermissions": ["POST_NOTIFICATIONS", "CAMERA", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "WAKE_LOCK"]
+}

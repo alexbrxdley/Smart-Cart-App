@@ -1,4 +1,5 @@
 // Reminders on screen: the "your week" card on Today, the inbox, and the settings sheet.
+import { isNative, nativePermission } from "./native.js";
 import { S, save, $, $$, esc, sheet, toast, DAYS } from "./core.js";
 import { icon } from "./icons.js";
 import { KINDS, settings, buildSchedule, scheduleAdvice, sync, permission, enablePush, downloadCalendar, shopPlan, cookAt, prepDay } from "./notify.js";
@@ -36,10 +37,10 @@ export function inboxSheet(after, nav) {
 }
 
 // ---------------------------------------------------------------- settings
-export function remindersSheet(after) {
-  const n = settings(), sp = shopPlan(), perm = "Notification" in window ? Notification.permission : "unsupported";
+export async function remindersSheet(after) {
+  const nat = isNative(), n = settings(), sp = shopPlan(), perm = nat ? await nativePermission(false) : "Notification" in window ? Notification.permission : "unsupported";
   sheet(`<h2>Reminders</h2><p class="small muted">Smart Cart works out your week from when you shop and cook, your meal plan, your kitchen and your coupons, then tells you ahead of time.</p>
-    <label class="switch-row"><span><b>Reminders</b><em>${perm === "granted" ? "Notifications allowed" : perm === "denied" ? "Blocked in your browser settings: you'll see them in the app" : perm === "unsupported" ? "This browser can't show notifications: use the calendar below" : "We'll ask to show notifications"}</em></span><input type="checkbox" class="sw" id="on" ${n.on ? "checked" : ""}></label>
+    <label class="switch-row"><span><b>Reminders</b><em>${perm === "granted" ? "Notifications allowed" : perm === "denied" ? nat ? "Turn notifications on for Smart Cart in your phone's settings" : "Blocked in your browser settings: you'll see them in the app" : perm === "unsupported" ? "This browser can't show notifications: use the calendar below" : "We'll ask to show notifications"}</em></span><input type="checkbox" class="sw" id="on" ${n.on ? "checked" : ""}></label>
     <h3>What to remind me about</h3>${KINDS.map(([k, l, d]) => `<label class="switch-row"><span><b>${icon(IC[k], 15)} ${l}</b><em>${d}</em></span><input type="checkbox" class="sw" data-k="${k}" ${n.kinds[k] ? "checked" : ""}></label>`).join("")}
     <h3>Timing</h3>
     <div class="grid2"><label>Shop reminder<select id="ls">${[30, 60, 90, 120, 180].map((m) => `<option value="${m}"${n.leadShop === m ? " selected" : ""}>${m < 60 ? m + " min" : m / 60 + " h"} before</option>`).join("")}</select></label>
@@ -49,11 +50,11 @@ export function remindersSheet(after) {
       <label>Quiet from<input type="time" id="q0" value="${n.quiet[0]}"></label><label>Quiet until<input type="time" id="q1" value="${n.quiet[1]}"></label></div>
     <h3>Your schedule</h3><p class="small">Shopping: ${sp.days.length ? sp.days.map((d) => DAYS.find((x) => x[0] === d)[1]).join(", ") + " around " + sp.at : "not set"} · ${S.answers.mealPrep ? `Meal prep: ${DAYS.find((x) => x[0] === prepDay())[1]} at ${cookAt(prepDay())}` : "Cooking: " + DAYS.filter(([d]) => S.answers.days[d]).map(([d, l]) => `${l} ${cookAt(d)}`).join(", ")}</p>
     <p class="small muted">Change these in Account → When can you cook and shop?</p>
-    <h3>Get them when the app is closed</h3>
+    ${nat ? `<p class="small muted">Your phone delivers these at the exact minute, even when Smart Cart is closed.</p>` : `<h3>Get them when the app is closed</h3>
     <button class="btn ghost" id="cal">${icon("calendar", 18)} Add my shop & cook times to my calendar</button>
     <p class="small muted">Works on every phone: your calendar app alerts you before each grocery run and cooking time, every week.</p>
     <button class="btn ghost" id="push">${icon("server", 18)} ${n.push ? "Push reminders are on" : "Turn on push reminders"}</button>
-    <p class="small muted">Push reminders arrive even when Smart Cart is closed. On iPhone they need Smart Cart added to your Home Screen (Share → Add to Home Screen) until the App Store app is out.</p>`, (sh) => {
+    <p class="small muted">Push reminders arrive even when Smart Cart is closed. On iPhone they need Smart Cart added to your Home Screen (Share → Add to Home Screen) until the App Store app is out.</p>`}`, (sh) => {
     const done = async () => { save(); await sync(); after && after(); };
     $("#on", sh).onchange = async (e) => { n.on = e.target.checked; if (n.on) await permission(); done(); };
     $$("[data-k]", sh).forEach((c) => c.onchange = () => { n.kinds[c.dataset.k] = c.checked; done(); });
@@ -61,7 +62,7 @@ export function remindersSheet(after) {
     for (const id in num) $("#" + id, sh).onchange = (e) => { n[num[id]] = +e.target.value; done(); };
     for (const id in str) $("#" + id, sh).onchange = (e) => { n[str[id]] = e.target.value; done(); };
     $("#q0", sh).onchange = (e) => { n.quiet[0] = e.target.value; done(); }; $("#q1", sh).onchange = (e) => { n.quiet[1] = e.target.value; done(); };
-    $("#cal", sh).onclick = () => { downloadCalendar(); toast("Open the file to add it to your calendar"); };
-    $("#push", sh).onclick = async () => { const r = await enablePush(); toast(r === "ok" ? "Push reminders on" : r); if (r === "ok") $("#push", sh).innerHTML = icon("server", 18) + " Push reminders are on"; };
+    if (!nat) $("#cal", sh).onclick = () => { downloadCalendar(); toast("Open the file to add it to your calendar"); };
+    if (!nat) $("#push", sh).onclick = async () => { const r = await enablePush(); toast(r === "ok" ? "Push reminders on" : r); if (r === "ok") $("#push", sh).innerHTML = icon("server", 18) + " Push reminders are on"; };
   });
 }

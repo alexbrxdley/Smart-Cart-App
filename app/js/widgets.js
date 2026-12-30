@@ -62,6 +62,8 @@ export function previews(s) {
   </div>`;
 }
 
+// (the store app's widgets come in a later version: until its bridge is there, the row in Account isn't shown)
+export const widgetsReady = () => !isNative() || !!(window.Capacitor.isPluginAvailable && window.Capacitor.isPluginAvailable("WidgetBridge"));
 export async function widgetsSheet() {
   const s = await snapshot();
   sheet(`<h2>Home Screen widgets</h2>

@@ -2,6 +2,7 @@
 // and carries Smart Cart Pro and your invite code. The password never leaves the phone: a key is derived from it here
 // (PBKDF2-SHA-256, 210,000 rounds, salted with your email) and only that key is sent.
 import { S, save, setOnSave, toast } from "./core.js";
+import { isNative } from "./native.js";
 
 const base = () => (S.server || "").replace(/\/$/, "");
 export const signedIn = () => !!(S.cloud && S.cloud.token);
@@ -73,7 +74,7 @@ export function startSync() {
 }
 // free limits that Pro removes (the server enforces AI; these are the app's own)
 export const FREE = { aiPerDay: 5, families: false };
-export function needPro(what, after) { if (!S.proOn || isPro()) return false; import("./screens/pro.js").then((M) => M.paywall(what, after)); return true; }
+export function needPro(what, after) { if (!S.proOn || isPro() || isNative()) return false; import("./screens/pro.js").then((M) => M.paywall(what, after)); return true; }
 export { toast };
 
 // what the data server has switched on (accounts need its CC_KV storage): null when it can't be reached

@@ -1,0 +1,8 @@
+/node_modules/
+/www/
+/ios/
+/android/
+/build/
+/out/
+*.log
+package-lock.json

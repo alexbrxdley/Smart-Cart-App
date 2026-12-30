@@ -1,7 +1,8 @@
 // AI vision and language, through your own Smart Cart server (the keys stay on Cloudflare, never in the app).
 // The AI names things; the numbers come from USDA wherever a food can be matched, so a meal's calories are counted,
 // not guessed. Each item says which: "USDA" or "AI estimate".
-import { S, save, today } from "./core.js";
+import { S, save, today, sheet, $ } from "./core.js";
+import { isNative } from "./native.js";
 import { usda, labFromArr } from "./food.js";
 
 const base = () => (S.server || "").replace(/\/$/, "");
@@ -19,7 +20,15 @@ export async function photoURL(file, max = 1280, q = 0.82) {
   const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", q);
 }
+// before the first photo or question goes to the AI: what is sent, to whom, and a yes (the app stores ask for this)
+function agree() {
+  if (!isNative() || S.aiYes) return Promise.resolve(true);
+  return new Promise((res) => { let said = false; sheet(`<h2>Before the AI looks</h2><p class="small">Your photo, or what you typed, goes to Smart Cart's server and on to the AI service that reads it (${S.ai && S.ai.by === "openai" ? "OpenAI" : S.ai && S.ai.by === "groq" ? "Groq" : "Cloudflare Workers AI"}). It isn't kept by Smart Cart, and your name and email aren't sent with it.</p><button class="btn" id="aiy">Allow</button><button class="btn ghost" id="ain">Don't allow</button>`,
+    (sh, close) => { $("#aiy", sh).onclick = () => { said = true; S.aiYes = Date.now(); save(); close(); res(true); }; $("#ain", sh).onclick = () => { said = true; close(); res(false); };
+      const t = setInterval(() => { if (!sh.isConnected) { clearInterval(t); if (!said) res(false); } }, 400); }); });
+}
 async function post(path, body) {
+  if (!(await agree())) throw new Error("The AI is off. Tap again and choose Allow to use it");
   const h = { "Content-Type": "application/json" }; if (S.cloud && S.cloud.token) h.Authorization = "Bearer " + S.cloud.token;
   const r = await fetch(base() + path, { method: "POST", headers: h, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({ error: "No answer from your server" }));

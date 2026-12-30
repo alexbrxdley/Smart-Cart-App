@@ -11,11 +11,13 @@ export async function tap(style = "LIGHT") { const H = plug("Haptics"); if (H) t
 
 // numeric ids for the OS: a stable hash of our string ids
 const nid = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) % 2147483000 + 1; };
+// may the phone show our reminders? "granted", "denied" or "prompt" (ask = true: asks if it hasn't been asked yet)
+export async function nativePermission(ask) { const L = plug("LocalNotifications"); if (!L) return "unsupported"; try { let p = await L.checkPermissions(); if (ask && p.display !== "granted") p = await L.requestPermissions(); return p.display; } catch (e) { return "unsupported"; } }
 let actionsReady = false;
 export async function scheduleNative(events) {
   const L = plug("LocalNotifications"); if (!L) return false;
   try {
-    const p = await L.checkPermissions(); if (p.display !== "granted") { const r = await L.requestPermissions(); if (r.display !== "granted") return false; }
+    const p = await L.checkPermissions(); if (p.display !== "granted") { if (!events.length) return false; const r = await L.requestPermissions(); if (r.display !== "granted") return false; }
     if (!actionsReady) { actionsReady = true;
       await L.registerActionTypes({ types: [
         { id: "LIST", actions: [{ id: "open", title: "Open list", foreground: true }, { id: "snooze", title: "In 1 hour" }] },

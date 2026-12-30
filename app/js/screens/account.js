@@ -63,7 +63,7 @@ export function account(el, nav, _, root) {
   $("#rem", el).onclick = () => import("../remind.js").then((R) => R.remindersSheet(() => nav("account")));
   $$("[data-look]", el).forEach((b) => b.onclick = (e) => wipe(() => { setLook(b.dataset.look); $$("[data-look]", el).forEach((x) => x.classList.toggle("on", x === b)); }, { x: e.clientX || innerWidth / 2, y: e.clientY || 200 }));   // (stays where you are on the page)
   $("#auto", el).onclick = () => import("./smartui.js").then((M) => M.automationSheet(() => nav("account")));
-  $("#wgt", el).onclick = () => import("../widgets.js").then((W) => W.widgetsSheet());
+  $("#wgt", el).onclick = () => import("../widgets.js").then((W) => W.widgetsSheet()); import("../widgets.js").then((W) => { if (!W.widgetsReady()) $("#wgt", el).closest("section").hidden = true; });
   $("#lks", el).onclick = () => { S.logo = $("#lk", el).value.trim(); save(); toast(S.logo ? "Store logos on" : "Store logos off"); nav("account"); };
   $("#srvs", el).onclick = async () => { const v = $("#srv", el).value.trim().replace(/\/$/, ""); if (v && !/^https:\/\//.test(v)) return toast("Use the https:// address");
     S.server = v; save(); if (!v) { toast("Server off"); return nav("account"); }

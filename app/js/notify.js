@@ -4,7 +4,7 @@
 // service worker while the app is open or recently used; (3) your phone's calendar (.ics with alarms), which always works.
 import { S, save, DAYS, RECIPES, recipeInfo, planList, productById, listTotal, myStores, storeById, money, expiringSoon, daysLeft, haveIds, today, api, dayTotals, myTargets, streak, CATALOG } from "./core.js";
 import * as Sm from "./smart.js";
-import { isNative, scheduleNative } from "./native.js";
+import { isNative, scheduleNative, nativePermission } from "./native.js";
 
 export const KINDS = [["shop", "Grocery runs", "A heads-up before each shopping window, with your list and the best store"], ["prep", "Meal prep & cooking days", "The morning of: what you're cooking tonight and how long it takes"],
   ["cook", "Time to start cooking", "A nudge before your cooking time, with anything you're missing"], ["thaw", "Thaw reminders", "The night before, when tomorrow's recipe needs meat or fish"],
@@ -93,7 +93,7 @@ export function scheduleAdvice() {
 
 // ---------------------------------------------------------------- delivery
 let timers = [];
-export async function permission() { if (!("Notification" in window)) return "unsupported"; if (Notification.permission === "default") { try { await Notification.requestPermission(); } catch (e) {} } return Notification.permission; }
+export async function permission() { if (isNative()) return nativePermission(true); if (!("Notification" in window)) return "unsupported"; if (Notification.permission === "default") { try { await Notification.requestPermission(); } catch (e) {} } return Notification.permission; }
 async function show(ev) {
   S.inbox = (S.inbox || []).filter((x) => x.id !== ev.id).concat([{ id: ev.id, at: ev.at, title: ev.title, body: ev.body, url: ev.url, ids: ev.ids, read: false }]).slice(-60); save();
   try { if (Notification.permission === "granted") { const reg = await navigator.serviceWorker.getRegistration(); if (reg) return reg.showNotification(ev.title, { body: ev.body, tag: ev.id, icon: "assets/icons/icon-192.png", badge: "assets/icons/badge-96.png", data: { url: "./#" + ev.url, ids: ev.ids || null }, actions: ev.ids && ev.ids.length ? [{ action: "add", title: "Add to list" }, { action: "open", title: "Open" }] : [] }); new Notification(ev.title, { body: ev.body, tag: ev.id }); } } catch (e) {}
