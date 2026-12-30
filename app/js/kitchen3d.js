@@ -11,10 +11,10 @@ export function mountKitchen(host, selected, onToggle) {
   const W = host.clientWidth || 360, H = host.clientHeight || Math.round(Math.min(window.innerHeight * 0.66, W * 1.6));
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(W, H); renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.78;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   host.appendChild(renderer.domElement); renderer.domElement.className = "k3d-canvas";
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1b1714); scene.fog = new THREE.Fog(0x1b1714, 8, 15);   // evening: the room is dim so appliances that are on glow
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1b1714); scene.fog = new THREE.Fog(0x1b1714, 10, 18);   // evening: the room is dim so appliances that are on glow
   const portrait = H > W * 1.05, camera = new THREE.PerspectiveCamera(portrait ? 46 : 38, W / H, 0.1, 60);
   const target = new THREE.Vector3(0, 0.9, portrait ? 0.42 : 0.5);
   let yaw = 0, pitch = portrait ? 0.74 : 0.5, dist = portrait ? 7.9 : 5.9; const home = { t: target.clone(), d: dist }; let focus = null;
@@ -22,9 +22,9 @@ export function mountKitchen(host, selected, onToggle) {
   place();
 
   // soft reflections from a studio-like room, so steel, glass and glossy counters look real
-  try { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.16; pm.dispose(); } catch (e) {}
+  try { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.24; pm.dispose(); } catch (e) {}
   scene.add(new THREE.HemisphereLight(0xc9d4ff, 0x3a2a1e, 0.22));
-  const sun = new THREE.DirectionalLight(0xffe2bf, 0.55); sun.position.set(-2.5, 7, 4); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  const sun = new THREE.DirectionalLight(0xffe2bf, 0.55); sun.position.set(-2.5, 7, 4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 16 }); sun.shadow.bias = -0.0015; sun.shadow.radius = 4; scene.add(sun);
   const fill = new THREE.DirectionalLight(0x9fb4ff, 0.12); fill.position.set(5, 3, 2); scene.add(fill);
 
@@ -37,12 +37,28 @@ export function mountKitchen(host, selected, onToggle) {
     const g = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 6 }); g.rotateX(-Math.PI / 2); g.translate(0, -h / 2, 0); g.center();
     const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); parent.add(m); return m; };
 
+  // surfaces drawn once on a canvas (wood floor, subway tile, quartz): real-looking and far fewer pieces than boxes
+  const canvasTex = (w, h, draw, rx = 1, ry = 1) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4; return t; };
+  const rnd = (() => { let a = 7; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })();
+  const woodTex = canvasTex(512, 512, (x, w, h) => { const n = 6, pw = w / n;
+    for (let k = 0; k < n; k++) { const base = [196, 156, 112].map((v) => v + (rnd() - 0.5) * 22); x.fillStyle = `rgb(${base.map(Math.round)})`; x.fillRect(k * pw, 0, pw, h);
+      for (let g = 0; g < 26; g++) { x.strokeStyle = `rgba(110,72,40,${0.05 + rnd() * 0.08})`; x.lineWidth = 0.6 + rnd() * 1.4; x.beginPath(); const gx = k * pw + rnd() * pw; x.moveTo(gx, 0); x.bezierCurveTo(gx + rnd() * 6 - 3, h * 0.3, gx + rnd() * 6 - 3, h * 0.7, gx + rnd() * 4 - 2, h); x.stroke(); }
+      x.fillStyle = "rgba(60,38,20,.55)"; x.fillRect(k * pw, 0, 1.5, h); const cut = rnd() * h; x.fillRect(k * pw, cut, pw, 1.5); } }, 2.2, 2.7);
+  const tileTex = canvasTex(256, 256, (x, w, h) => { x.fillStyle = "#d9d3c8"; x.fillRect(0, 0, w, h); const tw = 64, th = 32;
+    for (let r = 0; r < h / th; r++) for (let c = -1; c < w / tw + 1; c++) { const ox = c * tw + (r % 2 ? tw / 2 : 0), v = 238 + Math.round((rnd() - 0.5) * 8); const g = x.createLinearGradient(0, r * th, 0, r * th + th);
+      g.addColorStop(0, `rgb(${v + 4},${v + 2},${v - 2})`); g.addColorStop(1, `rgb(${v - 8},${v - 10},${v - 14})`); x.fillStyle = g; x.fillRect(ox + 1.5, r * th + 1.5, tw - 3, th - 3); } }, 6, 1.4);
+  const quartzTex = canvasTex(512, 512, (x, w, h) => { x.fillStyle = "#f1eee8"; x.fillRect(0, 0, w, h);
+    for (let k = 0; k < 2600; k++) { x.fillStyle = `rgba(${rnd() < 0.5 ? "120,115,108" : "255,255,255"},${0.05 + rnd() * 0.12})`; x.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2); }
+    for (let v = 0; v < 3; v++) { x.strokeStyle = "rgba(150,145,138,.18)"; x.lineWidth = 1 + rnd() * 2; x.beginPath(); x.moveTo(rnd() * w, 0); x.bezierCurveTo(rnd() * w, h * 0.3, rnd() * w, h * 0.6, rnd() * w, h); x.stroke(); } }, 1, 1);
+
   // ---------------------------------------------------------------- the room: a U-shaped kitchen with an island
-  const floorM = M(0xc89f72, { roughness: 0.75 }); box(4.4, 0.1, 5.4, floorM, 0, -0.05, 1.1);
-  for (let k = 0; k < 11; k++) box(0.012, 0.011, 5.4, M(0xa9825a), -2.0 + k * 0.4, 0.001, 1.1);                     // floor planks
-  const wallM = M(0xcfc5b8, { roughness: 0.95 }); box(4.4, 3.6, 0.1, wallM, 0, 1.8, -1.25); box(0.1, 3.6, 5.4, wallM, -2.05, 1.8, 1.1); box(0.1, 3.6, 5.4, wallM, 2.05, 1.8, 1.1);
-  const cab = M(0x4f7a63, { roughness: 0.55 }), door = M(0x5b8a70, { roughness: 0.5 }), top = M(0xf2efe9, { roughness: 0.28, metalness: 0.02 }), knob = M(0xd1ad6e, { metalness: 0.7, roughness: 0.28 });
-  const tile = (x0, x1, z, rot) => { for (let a = x0; a < x1 - 0.01; a += 0.3) for (let j = 0; j < 4; j++) { const m = box(0.29, 0.14, 0.02, M(j % 2 ? 0xe9e3d8 : 0xf3efe8), 0, 0, 0); if (rot) { m.rotation.y = rot; m.position.set(z, 1.02 + j * 0.15, a + 0.15 + (j % 2) * 0.07); } else m.position.set(a + 0.15 + (j % 2) * 0.07, 1.02 + j * 0.15, z); } };
+  const floorM = M(0xffffff, { map: woodTex, roughness: 0.62 }); box(4.4, 0.1, 5.4, floorM, 0, -0.05, 1.1);                      // oak planks
+  const wallM = M(0xd8d0c4, { roughness: 0.95 }); box(4.4, 3.6, 0.1, wallM, 0, 1.8, -1.25); box(0.1, 3.6, 5.4, wallM, -2.05, 1.8, 1.1); box(0.1, 3.6, 5.4, wallM, 2.05, 1.8, 1.1);
+  const cab = M(0x4f7a63, { roughness: 0.55 }), door = M(0x5b8a70, { roughness: 0.5 }), top = M(0xffffff, { map: quartzTex, roughness: 0.22, metalness: 0.02 }), knob = M(0xd1ad6e, { metalness: 0.7, roughness: 0.28 });
+  const tile = (x0, x1, z, rot) => { const len = x1 - x0, t = tileTex.clone(); t.needsUpdate = true; t.repeat.set(len / 0.6, 1.4);
+    const m = box(len, 0.62, 0.015, M(0xffffff, { map: t, roughness: 0.18, metalness: 0.02 }), 0, 0, 0);
+    if (rot) { m.rotation.y = rot; m.position.set(z, 1.23, (x0 + x1) / 2); } else m.position.set((x0 + x1) / 2, 1.23, z); };
   // back run (stove in the middle)
   for (const [x, w] of [[-1.24, 1.5], [1.24, 1.5]]) { box(w, 0.86, 0.62, cab, x, 0.43, -0.9); box(w + 0.02, 0.06, 0.66, top, x, 0.89, -0.88);
     for (let k = 0; k < 3; k++) { const cx = x - w / 2 + w / 6 + k * w / 3; box(w / 3 - 0.04, 0.74, 0.02, door, cx, 0.43, -0.585); box(0.1, 0.018, 0.03, knob, cx, 0.72, -0.57); }
@@ -147,7 +163,7 @@ export function mountKitchen(host, selected, onToggle) {
   const anchors = {}; for (const id in tools) { const b = new THREE.Box3().setFromObject(tools[id].g); anchors[id] = new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y + 0.06, (b.min.z + b.max.z) / 2);
     if (id === "oven") anchors[id].set(0, 0.2, -0.5);                     // (the oven's tag goes on its door, under the stove's)
     const n = document.createElement("button"); n.type = "button"; n.className = "k3d-name"; n.dataset.id = id; n.textContent = NAMES[id]; tagsEl.appendChild(n); tools[id].nameEl = n;
-    n.addEventListener("click", (e) => { e.stopPropagation(); const on = !tools[id].on; setState(id, on); onToggle(id, on); if (on) { pop(id); look(id); } kick(); }); }
+    n.addEventListener("click", (e) => { e.stopPropagation(); const on = !tools[id].on; setState(id, on); onToggle(id, on); if (on) pop(id); kick(); }); }
   const v3 = new THREE.Vector3();
   function placeNames() { const W2 = host.clientWidth, H2 = host.clientHeight; for (const id in tools) { v3.copy(anchors[id]).project(camera); const el = tools[id].nameEl;
     const hw = (el.offsetWidth || 60) / 2 + 6, x = Math.max(hw, Math.min(W2 - hw, (v3.x + 1) / 2 * W2)), y = (1 - v3.y) / 2 * H2; el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`; el.style.visibility = v3.z < 1 && y > 26 && y < H2 - 40 ? "visible" : "hidden"; } }
@@ -170,10 +186,8 @@ export function mountKitchen(host, selected, onToggle) {
     const r = el.getBoundingClientRect(); ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ptr, camera);
     const hits = ray.intersectObjects(Object.values(tools).map((t) => t.g), true).filter((h) => !h.object.userData.hull && !h.object.userData.halo && !h.object.isSprite);
     if (!hits.length) return; let o = hits[0].object; while (o && !o.userData.id) o = o.parent; if (!o) return;
-    const id = o.userData.id, on = !tools[id].on; setState(id, on); onToggle(id, on); if (on) { pop(id); look(id); } kick();
+    const id = o.userData.id, on = !tools[id].on; setState(id, on); onToggle(id, on); if (on) pop(id); kick();
   });
-  // swing the camera toward a tool you just turned on, then ease back
-  function look(id) { const p = new THREE.Vector3(); tools[id].g.getWorldPosition(p); focus = { t0: performance.now(), to: home.t.clone().lerp(p, 0.4), d: home.d * 0.82 }; }
   // a small floating label where you tapped
   const tag = document.createElement("div"); tag.className = "k3d-tag"; host.appendChild(tag); let tagT = 0;
   function label(id, on, pt) { const v = pt.clone().project(camera); tag.textContent = NAMES[id] + (on ? " · on" : " · off"); tag.className = "k3d-tag show" + (on ? " on" : ""); tag.style.left = ((v.x + 1) / 2 * 100) + "%"; tag.style.top = ((1 - v.y) / 2 * 100) + "%"; clearTimeout(tagT); tagT = setTimeout(() => tag.className = "k3d-tag", 1400); }
