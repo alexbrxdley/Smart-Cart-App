@@ -97,3 +97,16 @@ a { color: inherit; }
 .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; background: rgba(155,224,74,.14); color: var(--lime); font-size: 12px; font-weight: 800; }
 .note { margin-top: 18px; color: var(--muted); font-size: 12.5px; text-align: center; }
 @media (max-width: 600px) { .ring { flex-wrap: wrap; } .ring svg { width: 104px; height: 104px; } .ring .mac { flex: 1 1 100%; } .row { flex-wrap: wrap; } .row em { white-space: normal; } }
+
+/* ---------------------------------------------------------------- light and dark (the sun/moon button, site/look.js) */
+.bar-r { display: flex; align-items: center; gap: 10px; }
+.look { width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.06); color: inherit; display: grid; place-items: center; cursor: pointer; }
+.look svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .look .moon { display: none; }
+html.light .look .sun { display: none; } html.light .look .moon { display: block; }
+html.light { --ink: #14241A; --muted: #55675B; --line: rgba(20,60,36,.13); --lime: #2E7D1F; --lime-d: #2F9E5F; --card: rgba(255,255,255,.82); color-scheme: light; }
+html.light body { background: linear-gradient(180deg, #F7FAF6 0%, #E6F1E4 100%) fixed; }
+html.light .login, html.light .look { border-color: rgba(20,60,36,.2); background: rgba(255,255,255,.7); } html.light .login:hover { background: #fff; border-color: #2F9E5F; }
+html.light .store { background: #14241A; color: #fff; box-shadow: 0 12px 30px rgba(20,80,44,.2); } html.light .store .soon { background: #BDEB8A; } html.light .web:hover { border-color: rgba(20,36,26,.4); }
+html.light .signin, html.light .card { box-shadow: 0 10px 34px rgba(20,80,44,.1); } html.light .mark .splash-s { filter: drop-shadow(0 20px 44px rgba(47,125,60,.3)); }
+html.wiping::view-transition-old(root), html.wiping::view-transition-new(root) { animation: none; mix-blend-mode: normal; } html.wiping::view-transition-new(root) { z-index: 2; }
+:focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; border-radius: 10px; }

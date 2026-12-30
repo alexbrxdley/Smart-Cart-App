@@ -51,7 +51,7 @@ export async function lookup(code, box) {
   const res = $("#res", box); res.innerHTML = `<p class="muted center">Looking up ${esc(code)}…</p>`;
   try {
     if (!/^\d{6,14}$/.test(code)) { res.innerHTML = `<div class="card"><b>QR code</b><p class="small qrtext">${esc(code)}</p>${/^https?:\/\//i.test(code) ? `<a class="btn" href="${esc(code)}" target="_blank" rel="noopener noreferrer">${icon("arrow-right", 16)} Open link</a>` : ""}<button class="btn ghost sm" id="qrcopy">Copy</button></div>`;
-      $("#qrcopy", res).onclick = () => navigator.clipboard && navigator.clipboard.writeText(code).then(() => toast("Copied")); return; }
+      $("#qrcopy", res).onclick = () => import("../feel.js").then((F) => F.copy($("#qrcopy", res), code)); return; }
     let p = await offProduct(code); if (!p && code.length === 12) p = await offProduct("0" + code); if (!p && code.length === 13 && code[0] === "0") p = await offProduct(code.slice(1));
     if (!p) { res.innerHTML = `<div class="card"><b>Not found</b><p class="small muted">Barcode ${esc(code)} isn't in Open Food Facts yet. Anyone can add it at openfoodfacts.org.</p></div>`; return; }
     res.innerHTML = ""; openFood(p);

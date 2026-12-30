@@ -62,6 +62,7 @@ export function today(el, nav, sub) {
   const redraw = () => today(el, nav);
   bindMode(el, () => today(el, nav));
   $("#bell", el).onclick = () => inboxSheet(redraw, nav); bindWeek(el, redraw); bindSmart(el, redraw);
+  import("../feel.js").then((F) => { if (!el.isConnected || !$("#qadd", el) || $(".plus", el)) return; F.plus(el, [["shopping-cart", "Add to my list", () => quickAdd(redraw)], ["camera", "Snap a meal", () => import("./meal.js").then((M) => M.mealSnap(redraw))], ["scan-barcode", "Scan a food", () => nav("scan")], ["receipt", "Log a grocery run", () => import("../receipt.js").then((R) => R.logRun(redraw))]]); $("#qadd", el).style.display = "none"; });
   $("#qadd", el).onclick = () => quickAdd(redraw); if (sub === "add") setTimeout(() => quickAdd(redraw), 300);
   $$("[data-a]", el).forEach((b) => b.onclick = () => ({ snap: () => import("./meal.js").then((M) => M.mealSnap(redraw)), log: () => logSheet(redraw), run: () => logRun((to) => to === "cook" ? nav("cook", "bought") : redraw()), scan: () => nav("scan"), cook: () => nav("cook", "have"), pantry: () => nav("cook", "kitchen"), spend: () => nav("shop", "spending") })[b.dataset.a]());
   $$("[data-log]", el).forEach((b) => b.onclick = () => logSheet(redraw, b.dataset.log));

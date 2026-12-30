@@ -37,7 +37,7 @@ export default {
         const id = await sha(b.sub.endpoint); await env.CC_KV.put("sub:" + id, JSON.stringify({ sub: b.sub, times }), { expirationTtl: 30 * 86400 }); return json({ ok: true, n: times.length }); }
       if (p.startsWith("/auth/") || p === "/me" || p === "/sync" || p.startsWith("/pro/") || p === "/stripe/webhook") { if (!env.CC_KV) return json({ error: "Accounts need a KV namespace bound as CC_KV (see the README)" }, 501); const [o, st] = await account(p, req, env); return json(o, st || 200); }
       if ((p === "/ai/vision" || p === "/ai/text") && req.method === "POST") { const lim = await aiAllowed(req, env); if (lim) return json(lim, 402); if (!aiName(env)) return json({ error: "AI isn't set up on your server yet (see the README: Workers AI binding or an API key)" }, 501);
-        const b = await req.json(); return json(await ai(p.slice(4), b, env)); }
+        const b = await req.json(); if (p === "/ai/vision" && !photoOK(String(b.image || ""))) return json({ error: "That file isn't a photo we can read. Use a JPG, PNG or WebP under 3 MB." }, 415); return json(await ai(p.slice(4), b, env)); }
       if (p.startsWith("/family/") && req.method === "POST") { if (!env.CC_KV) return json({ error: "Families need a KV namespace bound as CC_KV (see the README)" }, 501); return json(...await family(p.slice(8), await req.json(), env)); }
       // answers are cached at the edge (stores for a day, prices for an hour, foods for a week)
       const cache = caches.default, key = new Request(url.toString(), { method: "GET" });
@@ -111,6 +111,14 @@ const DAY = 864e5, SESS = { expirationTtl: 365 * 86400 };   // a year, renewed e
 async function session(req, env) { const t = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""); if (!/^[0-9a-f]{40,}$/.test(t)) return null; const uid = await env.CC_KV.get("sess:" + t); if (!uid) return null; const u = JSON.parse(await env.CC_KV.get("user:" + uid) || "null"); return u ? { uid, u, t } : null; }
 const proOf = (u) => { const until = Math.max(u.proUntil || 0, u.bonusUntil || 0), active = u.subStatus === "active" || u.subStatus === "trialing" || until > Date.now(); return { active, until: until || null, plan: u.plan || (until ? "bonus" : null), sub: u.subStatus || null }; };
 const pub = (u) => ({ email: u.email, name: u.name, created: u.created, pro: proOf(u), ref: u.ref, refCount: u.refCount || 0 });
+// wrong passwords and codes are counted: after a few, that person (and later that account) has to wait
+const WAIT = 900;
+const whoIs = async (req, uid) => [["try:" + uid + ":" + (await sha256("ip" + (req.headers.get("CF-Connecting-IP") || "x"))).slice(0, 16), 6], ["try:" + uid, 40]];
+async function blocked(K, keys) { for (const [k, max] of keys) if (+(await K.get(k) || 0) >= max) return [{ error: "Too many tries. Wait 15 minutes, then try again." }, 429]; return null; }
+const miss = (K, keys) => Promise.all(keys.map(async ([k]) => K.put(k, String(+(await K.get(k) || 0) + 1), { expirationTtl: WAIT })));
+// a photo has to really be a photo (by its own first bytes, not its name) and no bigger than 3 MB
+function photoOK(s) { const m = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(s); if (!m || m[2].length > 4e6) return false; let h; try { h = atob(m[2].slice(0, 24)); } catch (e) { return false; }
+  return h.startsWith("\xFF\xD8\xFF") || h.startsWith("\x89PNG\r\n\x1a\n") || (h.startsWith("RIFF") && h.slice(8, 12) === "WEBP"); }
 async function account(p, req, env) {
   if (p === "/stripe/webhook") return stripeHook(req, env);
   const K = env.CC_KV, b = req.method === "POST" || req.method === "PUT" ? await req.json().catch(() => ({})) : {};
@@ -122,13 +130,16 @@ async function account(p, req, env) {
     // a friend's code: both of you get 14 more days of Pro
     const by = String(b.ref || "").toUpperCase().trim(); if (by) { const rid = await K.get("ref:" + by); if (rid && rid !== uid) { const r = JSON.parse(await K.get("user:" + rid) || "null"); if (r) { r.refCount = (r.refCount || 0) + 1; r.bonusUntil = Math.max(r.bonusUntil || 0, Date.now()) + 14 * DAY; await putU(rid, r); u.bonusUntil += 14 * DAY; u.referredBy = rid; } } }
     await putU(uid, u); await K.put("ref:" + ref, uid); const t = hex(crypto.getRandomValues(new Uint8Array(24))); await K.put("sess:" + t, uid, SESS); return [{ token: t, me: pub(u) }]; }
-  if (p === "/auth/login") { const uid = await uidOf(b.email || ""), u = JSON.parse(await K.get("user:" + uid) || "null"); if (!u || u.h !== await sha256(u.salt + String(b.key || ""))) return [{ error: "That email and password don't match" }, 401];
+  if (p === "/auth/login") { const uid = await uidOf(b.email || ""), keys = await whoIs(req, uid), stop = await blocked(K, keys); if (stop) return stop; const u = JSON.parse(await K.get("user:" + uid) || "null"); if (!u || u.h !== await sha256(u.salt + String(b.key || ""))) { await miss(K, keys); return [{ error: "That email and password don't match" }, 401]; }
     const t = hex(crypto.getRandomValues(new Uint8Array(24))); await K.put("sess:" + t, uid, SESS); return [{ token: t, me: pub(u) }]; }
-  if (p === "/auth/reset-start") { if (!env.RESEND_API_KEY) return [{ error: "Password reset by email isn't set up on this server yet" }, 501]; const email = String(b.email || "").trim().toLowerCase(), uid = await uidOf(email);
-    if (await K.get("user:" + uid)) { const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)); await K.put("reset:" + uid, code, { expirationTtl: 900 });
+  if (p === "/auth/reset-start") { if (!env.RESEND_API_KEY) return [{ error: "Password reset by email isn't set up on this server yet" }, 501]; const email = String(b.email || "").trim().toLowerCase(), uid = await uidOf(email), sent = +(await K.get("mail:" + uid) || 0);
+    if (sent >= 4) return [{ error: "We've sent a few codes already. Check your spam folder, or try again in an hour." }, 429]; await K.put("mail:" + uid, String(sent + 1), { expirationTtl: 3600 });
+    if (await K.get("user:" + uid)) { await K.delete("codetry:" + uid); const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)); await K.put("reset:" + uid, code, { expirationTtl: 900 });
       await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ from: env.MAIL_FROM || "Smart Cart <onboarding@resend.dev>", to: email, subject: "Your Smart Cart code: " + code, text: "Your Smart Cart password reset code is " + code + ". It works for 15 minutes. If you didn't ask for it, ignore this email." }) }); }
     return [{ ok: true }]; }
-  if (p === "/auth/reset") { const uid = await uidOf(b.email || ""), code = await K.get("reset:" + uid), u = JSON.parse(await K.get("user:" + uid) || "null"); if (!u || !code || code !== String(b.code || "").trim() || !/^[0-9a-f]{64}$/.test(b.key || "")) return [{ error: "That code isn't right or has expired" }, 400];
+  if (p === "/auth/reset") { const uid = await uidOf(b.email || ""), code = await K.get("reset:" + uid), u = JSON.parse(await K.get("user:" + uid) || "null"); if (!u || !code || code !== String(b.code || "").trim() || !/^[0-9a-f]{64}$/.test(b.key || "")) {   // (a six-digit code is thrown away after 5 wrong guesses)
+      if (code) { const n = +(await K.get("codetry:" + uid) || 0) + 1; if (n >= 5) { await K.delete("reset:" + uid); await K.delete("codetry:" + uid); return [{ error: "Too many wrong codes. Ask for a new one." }, 429]; } await K.put("codetry:" + uid, String(n), { expirationTtl: WAIT }); }
+      return [{ error: "That code isn't right or has expired" }, 400]; }
     u.salt = hex(crypto.getRandomValues(new Uint8Array(16))); u.h = await sha256(u.salt + b.key); await putU(uid, u); await K.delete("reset:" + uid); const t = hex(crypto.getRandomValues(new Uint8Array(24))); await K.put("sess:" + t, uid, SESS); return [{ token: t, me: pub(u) }]; }
   const me = await session(req, env); if (!me) return [{ error: "Sign in again" }, 401];
   if (p === "/auth/logout") { await K.delete("sess:" + me.t); return [{ ok: true }]; }

@@ -96,7 +96,7 @@ export function openRecipe(r, o = {}) {
     <button class="btn big" id="go">${icon("chef-hat", 20)} Start cooking</button>
     <div class="row2"><button class="btn ghost" id="sv">${icon("bookmark", 18)} ${S.saved.includes(r.id) ? "Saved" : "Save"}</button><button class="btn ghost" id="lg">${icon("plus", 18)} Log a serving</button></div>
     ${o.swap ? `<button class="btn ghost" id="sw">${icon("refresh-cw", 18)} Swap this meal</button>` : ""}`, (sh, close) => {
-    $("#sv", sh).onclick = () => { const k = S.saved.indexOf(r.id); if (k >= 0) S.saved.splice(k, 1); else S.saved.push(r.id); save(); $("#sv", sh).innerHTML = icon("bookmark", 18) + (k >= 0 ? " Save" : " Saved"); };
+    $("#sv", sh).onclick = () => { const k = S.saved.indexOf(r.id); if (k >= 0) S.saved.splice(k, 1); else S.saved.push(r.id); save(); $("#sv", sh).innerHTML = icon("bookmark", 18) + (k >= 0 ? " Save" : " Saved"); $("#sv", sh).classList.toggle("popped", k < 0); };
     $("#lg", sh).onclick = () => { logRecipe(r, 1); toast("Logged " + Math.round(p.kcal) + " kcal"); close(); o.after && o.after(); };
     const al = $("#al", sh); if (al) al.onclick = () => { for (const [id] of missing) if (!S.list.find((x) => x.id === id)) S.list.push({ id, qty: 1 }); save(); toast(missing.length + " added to your list"); al.remove(); };
     $("#go", sh).onclick = () => { close(); cookMode(r, o.after); };

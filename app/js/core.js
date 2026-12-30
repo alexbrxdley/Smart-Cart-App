@@ -19,7 +19,7 @@ const fresh = () => ({
     goals: [], blockers: [], stores: [], zip: "", place: null, meals: ["breakfast", "lunch", "dinner"],
     members: [{ name: "Me", kind: "adult", sex: "female", age: 30, heightIn: 66, weightLb: 160, activity: "light", goal: "maintain", kcal: null, protein: null }],
     days: { mon: 30, tue: 30, wed: 30, thu: 30, fri: 30, sat: 60, sun: 60 }, mealPrep: false, cookAt: {}, shop: { days: ["sat"], at: "10:00" }, prepDay: "",
-    restrictions: [], dislikes: [], tools: ["stove", "oven", "microwave"], budget: 120, pantry: []
+    restrictions: [], dislikes: [], tools: [], budget: 120, pantry: []
   },
   list: [], plan: null, log: [], saved: [], spent: [],
   prices: {},                    // from your receipts: { storeId: { itemId: { price, at, name } } }
@@ -157,7 +157,8 @@ export function recipeInfo(r) {
 const DIET_NEEDS = ["vegan", "vegetarian", "pescatarian", "keto"];
 export function recipeFits(r, a = S.answers) {
   const info = recipeInfo(r), why = [];
-  const missing = r.tools.filter((t) => !a.tools.includes(t)); if (missing.length) why.push("needs " + missing.join(", "));
+  const missing = a.tools.length ? r.tools.filter((t) => !a.tools.includes(t)) : [];   // (no tools picked yet: nothing is ruled out)
+  if (missing.length) why.push("needs " + missing.join(", "));
   const bad = info.allergens.filter((x) => a.restrictions.includes(x)); if (bad.length) why.push("has " + bad.join(", "));
   for (const d of DIET_NEEDS) if (a.restrictions.includes(d) && !info.diets.includes(d)) why.push("not " + d);
   if (r.ing.some(([id]) => (a.dislikes || []).includes(id))) why.push("has something you skip");
@@ -263,10 +264,18 @@ export function logFood(name, art, lab, grams, src = "food", meal = mealNow()) {
 export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 export const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-export function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); requestAnimationFrame(() => t.classList.add("on")); setTimeout(() => { t.classList.remove("on"); setTimeout(() => t.remove(), 300); }, 2200); }
+// messages stack: a new one lands in front and the ones before it step back (three at most)
+export function pushToast(t, ms) { let w = document.querySelector(".toasts"); if (!w) { w = document.createElement("div"); w.className = "toasts"; w.setAttribute("aria-live", "polite"); document.body.appendChild(w); }
+  const order = () => [...w.children].filter((x) => !x.classList.contains("out")).reverse().forEach((x, i) => { x.style.setProperty("--n", i); if (i > 2) out(x); }), out = (x) => { if (x.classList.contains("out")) return; x.classList.add("out"); setTimeout(() => x.remove(), 280); order(); };
+  w.appendChild(t); requestAnimationFrame(() => { t.classList.add("on"); order(); }); const k = setTimeout(() => out(t), ms); return () => { clearTimeout(k); out(t); }; }
+export function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; pushToast(t, 2400); }
+// a sheet opened by tapping a card grows out of that card
+let tapped = null; if (typeof document !== "undefined") document.addEventListener("click", (e) => { const c = e.target.closest && e.target.closest("#view .card, #view .rcard, #view .banner, #view .trip, #view .li, #view .gear, #view button"); tapped = c && c.offsetHeight > 70 && c.offsetHeight < innerHeight * 0.7 ? { r: c.getBoundingClientRect(), at: Date.now() } : null; }, true);
+function growFrom(sh) { if (!tapped || Date.now() - tapped.at > 700) return; const c = tapped.r; tapped = null; requestAnimationFrame(() => { const W = sh.offsetWidth, H = sh.offsetHeight, left = (innerWidth - W) / 2, top = innerHeight - H, px = (v) => Math.max(0, Math.round(v)) + "px";
+  sh.style.setProperty("--gt", px(Math.min(H - 60, c.top - top))); sh.style.setProperty("--gb", px(Math.min(H - 60, innerHeight - c.bottom))); sh.style.setProperty("--gl", px(c.left - left)); sh.style.setProperty("--gr", px(left + W - c.right)); sh.classList.add("grow"); setTimeout(() => sh.classList.remove("grow"), 400); }); }
 export function sheet(html, onOpen) {
   const w = document.createElement("div"); w.className = "sheet-wrap"; w.innerHTML = `<div class="sheet"><div class="grab"></div>${html}</div>`;
-  document.body.appendChild(w); requestAnimationFrame(() => w.classList.add("on"));
+  document.body.appendChild(w); requestAnimationFrame(() => w.classList.add("on")); growFrom(w.firstChild);
   const close = () => { w.classList.remove("on"); setTimeout(() => w.remove(), 250); };
   w.addEventListener("click", (e) => { if (e.target === w || e.target.closest("[data-close]")) close(); });
   if (onOpen) onOpen(w.querySelector(".sheet"), close); return close;

@@ -1,6 +1,6 @@
 // Shop: your list with real prices, grocery runs, where your money goes, stores near you, real deals, checkout QR and gear.
 import { STORES } from "../data/stores.js";
-import { APP, S, save, $, $$, esc, money, money0, productById, storeById, priceInfo, cheapestStore, myStores, listTotal, compareStores, deals, toast, sheet, bar, today, srcLabel, fmtDate, KROGER_FAMILY, refreshKroger, ALDI_AT } from "../core.js";
+import { APP, S, save, $, $$, esc, money, money0, productById, storeById, priceInfo, cheapestStore, myStores, listTotal, compareStores, deals, toast, sheet, bar, today, srcLabel, fmtDate, pushToast, KROGER_FAMILY, refreshKroger, ALDI_AT } from "../core.js";
 import { CATS } from "../data/products.js";
 import { GEAR } from "../data/coupons.js";
 import { searchUI, aldi, fromAldi, openFood } from "../food.js";
@@ -14,6 +14,8 @@ import { explore } from "./explore.js";
 import { zipToPlace, storesNear } from "../geo.js";
 import { listSmart, bindListSmart, quickAdd } from "./smartui.js";
 import { tap } from "../native.js";
+import { listFeel, busy, hold, slide, away } from "../feel.js";
+let justGot = null;
 
 let sub = "list";
 export function shop(el, nav, s) {
@@ -46,14 +48,17 @@ function list(box, redraw, nav) {
   if (!adDealFn || (S.answers.zip && (!S.adAt || S.adAt !== today()))) import("../flipp.js").then(async (F) => { const first = !adDealFn; adDealFn = F.adDeal; if (S.answers.zip && S.adAt !== today() && !list.trying) { list.trying = true; const ok = await F.prefetch(mine); list.trying = false; if (ok) { S.adAt = today(); save(); redraw(); } } else if (first) redraw(); });
   bindMode(box, redraw); if (S.mode === "family" && (!S.family.at || Date.now() - Date.parse(S.family.at) > 60000)) import("../family.js").then((F) => F.syncFamily().then(redraw).catch(() => {}));
   $$(".li", box).forEach((row) => { const it = S.list.find((x) => x.id === row.dataset.id);
-    $$("[data-a]", row).forEach((b) => b.onclick = () => { const a = b.dataset.a; if (a === "got") { it.got = !it.got; tap(); if (it.fam) import("../family.js").then((F) => F.gotFor(it)); } if (a === "+") it.qty++; if (a === "-") { it.qty--; if (it.qty <= 0) { const at = S.list.indexOf(it); S.list.splice(at, 1); it.qty = 1; undoToast("Removed " + (productById(it.id) || it).name, () => { S.list.splice(Math.min(at, S.list.length), 0, it); save(); redraw(); }); } } save(); redraw(); });
+    $$("[data-a]", row).forEach((b) => b.onclick = () => { const a = b.dataset.a; if (a === "got") { it.got = !it.got; justGot = it.id; tap(); if (it.fam) import("../family.js").then((F) => F.gotFor(it)); } if (a === "+") it.qty++; if (a === "-") { it.qty--; if (it.qty <= 0) { const at = S.list.indexOf(it); S.list.splice(at, 1); it.qty = 1; undoToast("Removed " + (productById(it.id) || it).name, () => { S.list.splice(Math.min(at, S.list.length), 0, it); save(); redraw(); }); } } save(); redraw(); });
     $(".li-t", row).onclick = () => { const p = productById(it.id); if (p) import("../food.js").then((F) => F.openFood(p.fdc || p.code ? F.fromItem(p) : { kind: "custom", id: p.id, name: p.name, art: p.art, img: p.img, lab: p.lab, servingG: 100, servingText: "100 g", allergens: p.allergens, item: p }, { after: redraw })); }; });
+  const drop = (id) => { const keep = S.list.slice(), x = S.list.find((y) => y.id === id), p = productById(id); S.list = S.list.filter((y) => y.id !== id); save(); redraw(); undoToast("Removed " + (p ? p.name : (x && x.name) || "it"), () => { S.list = keep; save(); redraw(); }); };
+  listFeel(box, { redraw, remove: drop, tick: (id) => { const b = $$(".li", box).find((r) => r.dataset.id === id); if (b) $(".chk", b).click(); } });
+  if (justGot) { const r = $$(".li", box).find((x) => x.dataset.id === justGot); justGot = null; if (r && r.classList.contains("got")) r.classList.add("just"); }
   bindListSmart(box, redraw); $("#qa", box).onclick = () => quickAdd(redraw);
   const fp = $("#fromplan", box); if (fp) fp.onclick = () => nav("cook", "week");
   const sm = $("#seemeals", box); if (sm) sm.onclick = () => nav("cook", "week");
   const cp = $("#clearplan", box); if (cp) cp.onclick = () => { const keep = S.list.slice(); S.list = S.list.filter((x) => !(x.auto === "plan" || x.auto === "autopilot") || x.got); save(); redraw(); undoToast("Cleared the meal-plan items", () => { S.list = keep; save(); redraw(); }); };
   $("#gear", box).onclick = () => gear();
-  const kr = $("#kr", box); if (kr) kr.onclick = async () => { kr.disabled = true; kr.textContent = "Asking Kroger…"; try { const n = await refreshKroger(); toast(n + " live prices"); } catch (e) { toast("Kroger: " + e.message); } redraw(); };
+  const kr = $("#kr", box); if (kr) kr.onclick = async () => { try { await busy(kr, "Asking Kroger…", refreshKroger, "Live prices are in"); } catch (e) { toast("Kroger: " + e.message); } redraw(); };
   const co = $("#co", box); if (co) co.onclick = () => checkout(best.s.id, redraw);
 }
 
@@ -102,8 +107,8 @@ function tripSheet(t, redraw) {
   const s = storeById(t.store);
   sheet(`<div class="run-store">${storeBadge(s, 40, S.logo)}<span><b>${esc(s.name)}</b><em class="small muted"> ${new Date(t.day + "T12:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</em></span></div>
     ${(t.items || []).map((it) => { const p = productById(it.id); return `<div class="ln">${pic(p ? (p.img ? p : { id: p.id }) : null, "xs")}<span class="grow">${esc(p ? (p.brand ? p.brand + " " : "") + p.name : it.name)}</span><b>${money(it.price)}</b></div>`; }).join("")}
-    <div class="ln tot"><span>Total</span><b>${money(t.total)}</b></div><button class="btn ghost bad" id="del">${icon("trash-2", 16)} Delete this run</button>`, (sh, close) => {
-    $("#del", sh).onclick = () => { if (!confirm("Delete this grocery run?")) return; S.spent = S.spent.filter((x) => x !== t); save(); close(); redraw(); };
+    <div class="ln tot"><span>Total</span><b>${money(t.total)}</b></div><button class="btn ghost bad" id="del">${icon("trash-2", 16)} <span>Hold to delete this run</span></button>`, (sh, close) => {
+    hold($("#del", sh), () => { S.spent = S.spent.filter((x) => x !== t); save(); close(); redraw(); });
   });
 }
 
@@ -148,12 +153,12 @@ function checkout(sid, redraw) {
         <div id="ckdeals"></div>
         <h4 class="fh">Your list</h4>${lines.map((l) => { const d = l.p && ad(l.p.id); return `<button class="cko-li${l.it.got ? " got" : ""}" data-id="${esc(l.it.id)}"><i class="chk">${l.it.got ? icon("check", 14) : ""}</i><span class="grow"><b>${esc(l.p ? (l.p.brand ? l.p.brand + " " : "") + l.p.name : l.it.name)}</b>${l.qty > 1 ? ` <em>×${l.qty}</em>` : ""}${d ? `<em class="good"> · ad ${money(d.price)}</em>` : ""}</span><span>${l.each != null ? money(l.line) : ""}</span></button>`; }).join("")}
         <div class="ln tot"><span>Estimated total${t.coupons > 0.005 ? " after your coupons" : ""}</span><b>${money(t.total)}</b></div><p class="tiny muted">${t.priced} of ${lines.length} items priced. The register's total is the real one.</p>
-        <button class="btn big" id="paid">${icon("receipt", 18)} Done: snap the receipt to log this trip</button><button class="btn ghost" id="paid2">Done without a receipt</button>`;
+        <button class="btn big" id="paid">${icon("receipt", 18)} Done: snap the receipt to log this trip</button><div id="paid2"></div>`;
       if (card) { C.drawCode($("#ckcode", sh), card); $("#ckc", sh).onclick = () => C.showCard(card); }
       const ca = $("#ckadd", sh); if (ca) ca.onclick = () => C.cardSheet(sid, draw);
-      $$(".cko-li", sh).forEach((b) => b.onclick = () => { const it = S.list.find((x) => x.id === b.dataset.id); if (it) { it.got = !it.got; save(); draw(); } });
+      $$(".cko-li", sh).forEach((b) => b.onclick = () => { const it = S.list.find((x) => x.id === b.dataset.id); if (it) { it.got = !it.got; save(); draw(); const n = $$(".cko-li", sh).find((x) => x.dataset.id === it.id); if (n && it.got) n.classList.add("just"); } });
       $("#paid", sh).onclick = () => { close(); logRun(() => redraw(), { store: sid }); };
-      $("#paid2", sh).onclick = () => { S.spent.push({ day: today(), store: sid, total: +inCart.toFixed(2) || +t.total.toFixed(2), saved: +t.saved.toFixed(2) }); S.list = S.list.filter((x) => !x.got); save(); toast("Trip saved"); close(); redraw(); };
+      slide($("#paid2", sh), "Slide to finish without a receipt", () => { S.spent.push({ day: today(), store: sid, total: +inCart.toFixed(2) || +t.total.toFixed(2), saved: +t.saved.toFixed(2) }); S.list = S.list.filter((x) => !x.got); save(); toast("Trip saved"); close(); redraw(); });
       deals();
     };
     // digital coupons to load before paying (they only count if they're on your card) and ad prices on your list
@@ -191,6 +196,5 @@ async function wallet(box, redraw) {
 // a toast with an Undo button (for removing things by accident)
 export function undoToast(msg, undo) {
   document.querySelectorAll(".toast.undo").forEach((t) => t.remove());
-  const t = document.createElement("div"); t.className = "toast undo on"; t.innerHTML = `<span>${esc(msg)}</span><button>Undo</button>`; document.body.appendChild(t);
-  const kill = setTimeout(() => t.remove(), 5000); t.querySelector("button").onclick = () => { clearTimeout(kill); t.remove(); undo(); };
+  const t = document.createElement("div"); t.className = "toast undo"; t.innerHTML = `<span>${esc(msg)}</span><button>Undo</button>`; const gone = pushToast(t, 5000); t.querySelector("button").onclick = () => { gone(); undo(); };
 }

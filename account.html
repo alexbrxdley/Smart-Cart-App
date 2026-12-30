@@ -9,13 +9,14 @@
   <link rel="icon" href="app/assets/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="app/favicon.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="site/site.css?v=1">
+  <link rel="stylesheet" href="site/site.css?v=2">
+  <script src="site/look.js?v=1"></script>
 </head>
 <body class="acct">
   <div class="bg" aria-hidden="true"><i class="glow"></i></div>
   <header class="bar">
     <a class="brand" href="./"><img src="app/assets/logo.svg" alt=""><b>Smart Cart</b></a>
-    <a class="login" href="app/">Open the app</a>
+    <span class="bar-r"><button class="look" id="look" type="button" aria-label="Switch to light"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg></button><a class="login" href="app/">Open the app</a></span>
   </header>
   <main id="main"><p class="empty" style="text-align:center;margin-top:20vh">Loading…</p></main>
   <script type="module" src="site/account.js?v=2"></script>

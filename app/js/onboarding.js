@@ -24,7 +24,7 @@ export const STEPS = [
     ["breakfast", "sunrise", "Breakfast"], ["lunch", "sun", "Lunch"], ["dinner", "moon", "Dinner"], ["snack", "cookie", "Snacks"]] },
   { key: "days", title: "When can you cook and shop?", sub: "Set how long you have each day and when you start. We'll remind you before you shop and before you cook.", art: art(["calendar", "timer", "cooking-pot"], "#FFF6E0"), days: true },
   { key: "restrictions", title: "Allergies, diets or dislikes?", sub: "We'll never plan around these.", art: art(["peanutbutter", "ban", "bread"], "#FDEDEA"), restrict: true },
-  { key: "tools", title: "What's in your kitchen?", sub: "Tap every appliance you have. Faded ones are off.", kitchen: true },
+  { key: "tools", title: "What's in your kitchen?", sub: "Tap every appliance you have and it turns on.", kitchen: true },
   { key: "budget", title: "What's your weekly grocery budget?", sub: "Slide it. The numbers update as you go.", art: art(["wallet", "coins", "piggy-bank"]), budget: true },
   { key: "pantry", title: "What do you always have?", sub: "Staples we'll use first and leave off your list. You can scan your fridge later.", art: art(["oliveoil", "rice", "garlic"], "#FFF6E0"), pantry: true },
   { key: "done", title: "Here's your plan", sub: "", savings: true }
@@ -201,16 +201,17 @@ function restrict(q) {
 // ---------------------------------------------------------------- 8. the kitchen, in 3D
 function kitchen(q) {
   const a = S.answers; q.closest(".step").classList.add("kitchen-step");
+  if (!a.toolsPicked && a.tools.join() === "stove,oven,microwave") { a.tools = []; save(); }   // (these three used to be picked for you; now everything starts off)
   const count = () => { const n = a.tools.length; const c = $("#kc", q); if (c) c.textContent = n + (n === 1 ? " tool" : " tools") + " on"; };
   q.innerHTML = `<div class="k3d" id="k3d"><p class="k3d-load">Building your kitchen…</p></div>
     <button class="k3d-more" id="more">${icon("list", 16)} Or pick them by name ${icon("chevron-right", 16, "down")}</button>
     <div class="opts tags" id="tl">${TOOLS.map(([id, l]) => `<button class="tag${a.tools.includes(id) ? " on" : ""}" data-id="${id}"><span>${l}</span><i class="tick">${icon("check", 14)}</i></button>`).join("")}</div>`;
   $("#more", q).onclick = () => $("#tl", q).scrollIntoView({ behavior: "smooth", block: "center" });
-  const mark = (id, on) => { const k = a.tools.indexOf(id); if (on && k < 0) a.tools.push(id); if (!on && k >= 0) a.tools.splice(k, 1); $$(`#tl [data-id="${id}"]`, q).forEach((x) => x.classList.toggle("on", on)); save(); count(); const tp = $(".k3d-tip", q); if (tp) tp.style.opacity = 0; };
+  const mark = (id, on) => { a.toolsPicked = true; const k = a.tools.indexOf(id); if (on && k < 0) a.tools.push(id); if (!on && k >= 0) a.tools.splice(k, 1); $$(`#tl [data-id="${id}"]`, q).forEach((x) => x.classList.toggle("on", on)); save(); count(); const tp = $(".k3d-tip", q); if (tp) tp.style.opacity = 0; };
   $$("#tl [data-id]", q).forEach((b) => b.onclick = () => { const on = !a.tools.includes(b.dataset.id); mark(b.dataset.id, on); if (k3d) k3d.set(b.dataset.id, on); });
-  import("./kitchen3d.js").then(({ mountKitchen, webglOK }) => { const host = $("#k3d", q); if (!host) return; host.innerHTML = "";
+  import("./kitchen3d.js").then(async ({ mountKitchen, webglOK, loadKitchen }) => { const host = $("#k3d", q); if (!host) return;
     if (!webglOK()) { host.style.height = "auto"; host.style.minHeight = "0"; host.innerHTML = `<p class="small muted center">Your browser can't show the 3D kitchen. Pick your tools below.</p>`; return; }
-    k3d = mountKitchen(host, a.tools.slice(), (id, on) => mark(id, on));
+    await loadKitchen(); if (!host.isConnected) return; host.innerHTML = ""; k3d = await mountKitchen(host, a.tools.slice(), (id, on) => mark(id, on));
     host.insertAdjacentHTML("beforeend", `<span class="k3d-count" id="kc"></span><span class="k3d-tip">Tap what you have · drag to look around</span>`); count();
   }).catch(() => { const h = $("#k3d", q); if (h) { h.style.height = "auto"; h.innerHTML = `<p class="small muted center">Couldn't load the 3D kitchen. Pick your tools below.</p>`; } });
 }

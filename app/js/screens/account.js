@@ -5,6 +5,7 @@ import { STEPS, flow } from "../onboarding.js";
 import { icon } from "../icons.js";
 import { hashPassword, checkPassword, strength, pwField, bindPw } from "../auth.js";
 import { GOALS, planSentence } from "../core.js";
+import { wipe, hold } from "../feel.js";
 
 const SUM = {
   goals: () => S.answers.goals.length + " picked", blockers: () => S.answers.blockers.length + " picked",
@@ -27,7 +28,7 @@ export function account(el, nav, _, root) {
     <section class="card"><div class="card-h"><b>Your plan</b></div><p>${planSentence()}</p></section>
     <section class="card"><div class="card-h"><b>Your answers</b></div>${STEPS.slice(0, -1).map((s, i) => `<button class="setrow" data-i="${i}"><span>${esc(s.title)}</span><em>${esc(SUM[s.key] ? SUM[s.key]() : "")}</em>${icon("chevron-right", 16)}</button>`).join("")}</section>
     <section class="card" id="famcard"><div class="card-h"><b>${icon("users", 18)} Family</b><span class="small ${S.family ? "good" : "muted"}">${S.family ? esc(S.family.name) : "not in one"}</span></div>
-      ${S.family ? `<p class="small">You're in <b>${esc(S.family.name)}</b> with ${S.family.people.length ? esc(S.family.people.map((p) => p.name).join(", ")) : "nobody else yet"}. Share the code so others can join from their own Smart Cart.</p>
+      ${S.family ? `<div class="faces" tabindex="0" aria-hidden="true">${[(a.name || "?")].concat(S.family.people.map((p) => p.name || "?")).slice(0, 7).map((n, i) => `<span class="avatar" style="background:${["#2F9E5F", "#8A5A3B", "#E4533A", "#B07A12", "#3F7FA8", "#7A5CA8", "#4B7A52"][i % 7]}">${esc(n[0].toUpperCase())}</span>`).join("")}</div><p class="small">You're in <b>${esc(S.family.name)}</b> with ${S.family.people.length ? esc(S.family.people.map((p) => p.name).join(", ")) : "nobody else yet"}. Share the code so others can join from their own Smart Cart.</p>
         <div class="famcode"><b>${esc(S.family.code)}</b><button class="btn ghost sm" id="fcopy">${icon("copy", 16)} Copy invite</button></div>
         ${modeSeg()}<div class="row gap"><button class="btn ghost sm" id="fsync">${icon("refresh-cw", 16)} Sync now</button><button class="btn ghost sm bad" id="fleave">Leave family</button></div>`
       : `<p class="small">Living together or home for the holidays? Join your family's group to plan and shop for everyone. Switch to <b>Just me</b> any time and the app only uses your own needs again.</p>
@@ -56,11 +57,11 @@ export function account(el, nav, _, root) {
       <p class="small"><b>Stores near you</b>: OpenStreetMap. <b>ZIP lookup</b>: Zippopotam.us.</p></section>
     <section class="card"><div class="card-h"><b>Security</b><span class="small ${a.pw ? "good" : "bad"}">${a.pw ? "password set" : "no password"}</span></div>
       <p class="small">${a.pw ? "Your password is stored only as a salted PBKDF2 hash. Signing out locks the app until it's entered." : "Add a password so nobody else using this phone can open your account."}</p><button class="btn ghost" id="pwc">${icon("key-round", 18)} ${a.pw ? "Change password" : "Create a password"}</button></section>
-    <section class="card"><button class="setrow" id="out"><span>Sign out</span>${icon("log-out", 16)}</button><button class="setrow bad" id="wipe"><span>Delete everything on this phone</span>${icon("trash-2", 16)}</button></section>
+    <section class="card"><button class="setrow" id="out"><span>Sign out</span>${icon("log-out", 16)}</button><button class="setrow bad" id="wipe"><span>Hold to delete everything on this phone</span>${icon("trash-2", 16)}</button></section>
     <p class="small muted center"><img src="assets/logo.svg" alt="" class="foot-logo"><br>${APP.name} · version 10</p>`;
   $("#b", el).onclick = () => nav("today");
   $("#rem", el).onclick = () => import("../remind.js").then((R) => R.remindersSheet(() => nav("account")));
-  $$("[data-look]", el).forEach((b) => b.onclick = () => { setLook(b.dataset.look); $$("[data-look]", el).forEach((x) => x.classList.toggle("on", x === b)); });   // (stays where you are on the page)
+  $$("[data-look]", el).forEach((b) => b.onclick = (e) => wipe(() => { setLook(b.dataset.look); $$("[data-look]", el).forEach((x) => x.classList.toggle("on", x === b)); }, { x: e.clientX || innerWidth / 2, y: e.clientY || 200 }));   // (stays where you are on the page)
   $("#auto", el).onclick = () => import("./smartui.js").then((M) => M.automationSheet(() => nav("account")));
   $("#wgt", el).onclick = () => import("../widgets.js").then((W) => W.widgetsSheet());
   $("#lks", el).onclick = () => { S.logo = $("#lk", el).value.trim(); save(); toast(S.logo ? "Store logos on" : "Store logos off"); nav("account"); };
@@ -85,7 +86,7 @@ export function account(el, nav, _, root) {
   $("#aichk", el).onclick = async () => { const A = await import("../ai.js"); const on = await A.checkAI(true); toast(on ? "AI is on (" + S.ai.by + ")" : "AI isn't switched on on the server yet (Advanced → AI setup)"); nav("account"); };
   bindFamily(el, () => nav("account"));
   import("./pro.js").then((M) => M.cloudCard($("#cloudc", el), () => nav("account")));
-  $("#wipe", el).onclick = () => { if (confirm("Delete your account and all data on this phone?")) { reset(); location.reload(); } };
+  hold($("#wipe", el), () => { reset(); location.reload(); }, 1800);
 }
 
 function pwSheet(after) {
@@ -114,7 +115,7 @@ function bindFamily(el, after) {
     $("#fgo", sh).onclick = async () => { const c = $("#fc", sh).value.trim(); if (c.length !== 6) return toast("The code has 6 letters and numbers"); $("#fgo", sh).textContent = "Joining…";
       try { const f = await (await F()).joinFamily(c); close(); toast("You joined " + f.name); after(); } catch (e) { $("#fgo", sh).textContent = "Join"; toast(e.message); } }; });
   const cp = $("#fcopy", el); if (cp) cp.onclick = async () => { const t = `Join our family on Smart Cart: open Account → Family → Join with a code, and enter ${S.family.code}`;
-    try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); toast("Invite copied"); } } catch (e) {} };
+    try { if (navigator.share) await navigator.share({ text: t }); else (await import("../feel.js")).copy(cp, t); } catch (e) {} };
   const sy = $("#fsync", el); if (sy) sy.onclick = async () => { try { await (await F()).syncFamily(); toast("Up to date"); } catch (e) { toast(e.message); } after(); };
   const lv = $("#fleave", el); if (lv) lv.onclick = async () => { if (!confirm("Leave " + S.family.name + "? Your list stays on your phone.")) return; await (await F()).leaveFamily(); toast("You left the family"); after(); };
 }

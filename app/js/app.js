@@ -55,7 +55,7 @@ else welcome(root, done);
 
 // reminders: arm today's timers, hand the schedule to the service worker, and show any that arrive while the app is open
 import("./notify.js").then((N) => { const go2 = () => N.sync().catch(() => {}); if ("serviceWorker" in navigator) navigator.serviceWorker.ready.then(go2); setTimeout(go2, 1500); setInterval(go2, 30 * 60e3);
-  window.addEventListener("cc-notify", (e) => { const t = document.createElement("div"); t.className = "toast on note"; t.textContent = e.detail.title; document.body.appendChild(t); setTimeout(() => t.remove(), 4000); }); });
+  window.addEventListener("cc-notify", (e) => { const t = document.createElement("div"); t.className = "toast note"; t.textContent = e.detail.title; import("./core.js").then((C) => C.pushToast(t, 4000)); }); });
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) navigator.serviceWorker.register("sw.js").then(async (reg) => {
   try { if ("periodicSync" in reg) await reg.periodicSync.register("cc-reminders", { minInterval: 3 * 3600e3 }); } catch (e) {} }).catch(() => {});
 

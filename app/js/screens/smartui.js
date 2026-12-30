@@ -86,7 +86,7 @@ function parse(text) {
 export function quickAdd(after) {
   sheet(`<h2>Quick add</h2><p class="small muted">Type or paste your whole list. Commas, "and" or new lines split it; numbers set the amount.</p>
     <textarea id="qa" class="search" rows="3" placeholder="2 milk, eggs, chicken breast and bananas"></textarea>
-    <div id="qp" class="qa-prev"></div><button class="btn big" id="qgo" disabled>${icon("shopping-cart", 18)} Add to my list</button>
+    <div id="qp" class="qa-prev"></div><button class="btn big" id="qgo" disabled data-why="Type what you need first, like: milk, 2 avocados">${icon("shopping-cart", 18)} Add to my list</button>
     <button class="btn ghost" id="qlog">${icon("utensils", 16)} Log food instead</button>`, async (sh, close) => {
     const V = await import("../vision.js"); let rows = [];
     const find = (q) => { const hit = V.itemsInText(q)[0]; if (hit) return hit; const l = q.toLowerCase(); const c = CATALOG.find((p) => p.name.toLowerCase() === l) || CATALOG.find((p) => p.name.toLowerCase().startsWith(l)) || CATALOG.find((p) => l.length > 3 && p.name.toLowerCase().includes(l));
