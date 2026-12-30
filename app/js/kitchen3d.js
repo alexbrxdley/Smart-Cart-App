@@ -6,6 +6,8 @@ const DIR = new URL("../assets/kitchen/", import.meta.url), V = "?v=1";
 const NAMES = { stove: "Stove", oven: "Oven", microwave: "Microwave", airfryer: "Air fryer", toaster: "Toaster", blender: "Blender", paninipress: "Panini press", crockpot: "Slow cooker",
   instantpot: "Instant Pot", ricecooker: "Rice cooker", grill: "Grill", foodprocessor: "Food processor", mixer: "Stand mixer", waffle: "Waffle maker", kettle: "Kettle" };
 const STEAM = { kettle: [0.28, 0.1], crockpot: [0.5, 0.12], instantpot: [0.62, 0.1], ricecooker: [0.5, 0.1], waffle: [0.5, 0.55], paninipress: [0.5, 0.5], grill: [0.5, 0.35], stove: [0.24, 0.05] };   // where it rises from, inside the tool's own box
+// (on the island a name sits at its own tool's feet: above it, it covered the tool behind, and a tap there switched the wrong one)
+const ISLAND = ["airfryer", "instantpot", "ricecooker", "crockpot", "foodprocessor", "waffle", "paninipress", "grill"];
 const SHAKE = { blender: 1, foodprocessor: 0.8, mixer: 0.6 };
 const FLICKER = { stove: 1, grill: 0.5, toaster: 0.4 };
 
@@ -71,8 +73,8 @@ export async function mountKitchen(host, selected, onToggle) {
   for (const id of ids) { const n = document.createElement("button"); n.type = "button"; n.className = "k3d-name" + (on[id] ? " on" : ""); n.setAttribute("aria-pressed", on[id]); n.textContent = NAMES[id]; n.dataset.id = id; tags.appendChild(n); names[id] = n; n.addEventListener("click", (e) => { e.stopPropagation(); flip(id); }); }
   function put(id, v) { on[id] = v; names[id].classList.toggle("on", v); names[id].setAttribute("aria-pressed", v); kick(); }
   function flip(id) { put(id, !on[id]); onToggle(id, on[id]); }
-  function placeNames() { for (const id of ids) { const b = K.at[id], el = names[id]; let v = b[1] - 0.008; if (id === "oven") v = b[1] + 0.034; if (id === "microwave") v = b[3] + 0.045; if (id === "stove") v = b[1] + 0.012;
-    const hw = (el.offsetWidth || 44) / 2 + 3, cx = (b[0] + b[2]) / 2 + (id === "mixer" ? 0.022 : id === "blender" ? -0.012 : 0), x = (cx - left()) / vw * W, y = (v - topY()) / vh * H, show = x > -hw * 0.2 && x < W + hw * 0.2;
+  function placeNames() { for (const id of ids) { const b = K.at[id], el = names[id]; let v = b[1] - 0.008; if (ISLAND.includes(id)) v = b[3] + 0.006; if (id === "oven") v = b[1] + 0.135; if (id === "microwave") v = b[3] + 0.045; if (id === "stove") v = b[1] + 0.012;
+    const hw = (el.offsetWidth || 44) / 2 + 3, cx = (b[0] + b[2]) / 2 + (id === "mixer" ? 0.04 : id === "blender" ? -0.035 : 0), x = (cx - left()) / vw * W, y = (v - topY()) / vh * H, show = x > -hw * 0.2 && x < W + hw * 0.2;
     el.style.transform = `translate(${Math.max(hw, Math.min(W - hw, x)).toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`; el.style.visibility = show ? "visible" : "hidden"; } }
 
   // ---------------------------------------------------------------- drawing (only while something moves)
@@ -89,12 +91,15 @@ export async function mountKitchen(host, selected, onToggle) {
   }
   function kick() { if (!raf && alive) raf = requestAnimationFrame(frame); }
   const look = (e) => { if (calm) return; const r = cv.getBoundingClientRect(); aim = Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1)); kick(); };
-  cv.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY }; });
-  cv.addEventListener("pointermove", (e) => { if (down || e.pointerType === "mouse") look(e); });
-  cv.addEventListener("pointerleave", () => { aim = 0; kick(); });
-  const up = (e) => { const d = down; down = null; if (e.pointerType !== "mouse") { aim = 0; kick(); } if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || e.type === "pointercancel") return;
-    const r = cv.getBoundingClientRect(), id = toolAt(left() + (e.clientX - r.left) / r.width * vw, topY() + (e.clientY - r.top) / r.height * vh); if (id) flip(id); };
-  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  // a tap anywhere on a tool (or just beside it) switches it. It's the browser's own click, which forgives a finger that moves
+  // a little: counting it ourselves missed many real taps.
+  const under = (e) => { const r = cv.getBoundingClientRect(); return toolAt(left() + (e.clientX - r.left) / r.width * vw, topY() + (e.clientY - r.top) / r.height * vh); };
+  let over = null; const hover = (id) => { if (id === over) return; if (over) names[over].classList.remove("hov"); over = id; if (id) names[id].classList.add("hov"); cv.style.cursor = id ? "pointer" : ""; };
+  cv.addEventListener("pointerdown", () => { down = true; });
+  cv.addEventListener("pointermove", (e) => { if (down || e.pointerType === "mouse") look(e); if (e.pointerType === "mouse") hover(under(e)); });
+  const rest = (e) => { down = null; if (e.type !== "pointerup" || e.pointerType !== "mouse") { aim = 0; kick(); } if (e.type === "pointerleave") hover(null); };
+  for (const k of ["pointerup", "pointercancel", "pointerleave"]) cv.addEventListener(k, rest);
+  cv.addEventListener("click", (e) => { const id = under(e); if (id) flip(id); });
   cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; }); cv.addEventListener("webglcontextrestored", () => { lost = false; start(); W = 0; kick(); });
   addEventListener("resize", kick); document.addEventListener("visibilitychange", kick);
   function dispose() { if (!alive) return; alive = false; cancelAnimationFrame(raf); if (io) io.disconnect(); removeEventListener("resize", kick); document.removeEventListener("visibilitychange", kick); const x = gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); }
