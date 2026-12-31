@@ -702,3 +702,8 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
 .scan-idle[hidden], .zoomrow[hidden], .scan-tools[hidden], .scan-tools [hidden] { display: none; }
 .scan-idle .btn .ic { color: inherit; opacity: 1; } .scan-idle .btn { flex-direction: row; }
 .scan-idle .btn.file input { display: none; }
+
+/* Food settings (js/prefs.js) */
+.pdot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); margin-left: 2px; }
+.prefs-foot { position: sticky; bottom: 0; margin-top: 18px; padding: 10px 0 4px; background: linear-gradient(180deg, transparent, var(--sheet, #fff) 30%); }
+a.setrow { color: inherit; text-decoration: none; }

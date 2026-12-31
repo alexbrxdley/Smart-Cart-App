@@ -26,6 +26,7 @@ export function account(el, nav, _, root) {
     <section class="card"><div class="card-h"><b>${icon("sparkles", 18)} AI</b><span class="small ${S.ai && S.ai.on ? "good" : "muted"}">${S.ai && S.ai.on ? "on" : "not available right now"}</span></div>
       <p class="small">AI powers meal photos (calories from a picture), describing meals in words, the fridge scan's best reading and AI recipes from what you have. Your photos go only to the AI service, never anywhere else.</p></section>
     <section class="card"><div class="card-h"><b>Your plan</b></div><p>${planSentence()}</p></section>
+    <section class="card"><button class="setrow" id="fprefs">${icon("sliders", 18)}<span>Food settings</span><em>nutrients, kitchen tools, time</em>${icon("chevron-right", 16)}</button></section>
     <section class="card"><div class="card-h"><b>Your answers</b></div>${STEPS.slice(0, -1).map((s, i) => `<button class="setrow" data-i="${i}"><span>${esc(s.title)}</span><em>${esc(SUM[s.key] ? SUM[s.key]() : "")}</em>${icon("chevron-right", 16)}</button>`).join("")}</section>
     <section class="card" id="famcard"><div class="card-h"><b>${icon("users", 18)} Family</b><span class="small ${S.family ? "good" : "muted"}">${S.family ? esc(S.family.name) : "not in one"}</span></div>
       ${S.family ? `<div class="faces" tabindex="0" aria-hidden="true">${[(a.name || "?")].concat(S.family.people.map((p) => p.name || "?")).slice(0, 7).map((n, i) => `<span class="avatar" style="background:${["#2F9E5F", "#8A5A3B", "#E4533A", "#B07A12", "#3F7FA8", "#7A5CA8", "#4B7A52"][i % 7]}">${esc(n[0].toUpperCase())}</span>`).join("")}</div><p class="small">You're in <b>${esc(S.family.name)}</b> with ${S.family.people.length ? esc(S.family.people.map((p) => p.name).join(", ")) : "nobody else yet"}. Share the code so others can join from their own Smart Cart.</p>
@@ -57,9 +58,11 @@ export function account(el, nav, _, root) {
       <p class="small"><b>Stores near you</b>: OpenStreetMap. <b>ZIP lookup</b>: Zippopotam.us.</p></section>
     <section class="card"><div class="card-h"><b>Security</b><span class="small ${a.pw ? "good" : "bad"}">${a.pw ? "password set" : "no password"}</span></div>
       <p class="small">${a.pw ? "Your password is stored only as a salted PBKDF2 hash. Signing out locks the app until it's entered." : "Add a password so nobody else using this phone can open your account."}</p><button class="btn ghost" id="pwc">${icon("key-round", 18)} ${a.pw ? "Change password" : "Create a password"}</button></section>
+    <section class="card"><div class="card-h"><b>Help</b></div>${[["support", "Support"], ["privacy", "Privacy policy"], ["terms", "Terms"]].map(([p, l]) => `<a class="setrow" href="https://smart-cart-app.com/${p}" target="_blank" rel="noopener"><span>${l}</span>${icon("chevron-right", 16)}</a>`).join("")}</section>
     <section class="card"><button class="setrow" id="out"><span>Sign out</span>${icon("log-out", 16)}</button><button class="setrow bad" id="wipe"><span>Hold to delete everything on this phone</span>${icon("trash-2", 16)}</button></section>
     <p class="small muted center"><img src="assets/logo.svg" alt="" class="foot-logo"><br>${APP.name} · version 10</p>`;
   $("#b", el).onclick = () => nav("today");
+  $("#fprefs", el).onclick = () => import("../prefs.js").then((P) => P.prefsSheet(() => nav("account")));
   $("#rem", el).onclick = () => import("../remind.js").then((R) => R.remindersSheet(() => nav("account")));
   $$("[data-look]", el).forEach((b) => b.onclick = (e) => wipe(() => { setLook(b.dataset.look); $$("[data-look]", el).forEach((x) => x.classList.toggle("on", x === b)); }, { x: e.clientX || innerWidth / 2, y: e.clientY || 200 }));   // (stays where you are on the page)
   $("#auto", el).onclick = () => import("./smartui.js").then((M) => M.automationSheet(() => nav("account")));

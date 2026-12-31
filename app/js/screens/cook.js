@@ -1,10 +1,11 @@
 // Cook: every recipe in the app, sorted the ways you'd actually pick one (what you have, what you just bought, what fits your goal),
 // this week's plan, and your kitchen (what you have, what to use first). Recipes open to a page with a step-by-step cooking mode.
-import { S, save, $, $$, esc, money, money0, toast, sheet, bar, RECIPES, recipeInfo, recipeFits, pantryMatch, haveIds, makePlan, planList, planCost, productById, cheapestStore, storeById,
+import { S, save, $, $$, esc, FOCUS, focusScore, money, money0, toast, sheet, bar, RECIPES, recipeInfo, recipeFits, pantryMatch, haveIds, makePlan, planList, planCost, productById, cheapestStore, storeById,
   householdServings, myTargets, logRecipe, lastTrip, addInv, removeInv, daysLeft, CATALOG, CATS, myStores, listTotal } from "../core.js";
 import { TOOLS } from "../data/recipes.js";
 import { icon } from "../icons.js";
 import { pic, recipePic } from "../art.js";
+import { prefsSheet, prefsOn } from "../prefs.js";
 import { addPicker } from "../receipt.js";
 
 const MEAL = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", snack: "Snack" };
@@ -14,9 +15,10 @@ let sub = "recipes", filt = { q: "", meal: "", kind: "", fit: true, sort: "best"
 
 export function cook(el, nav, s) {
   if (s) sub = ["week", "kitchen", "recipes"].includes(s) ? s : "recipes";
-  el.innerHTML = `<header class="top"><h1>Cook</h1></header><div class="seg wide" id="sg">${[["recipes", "Recipes"], ["week", "This week"], ["kitchen", "My kitchen"]].map(([v, l]) => `<button data-v="${v}" class="${sub === v ? "on" : ""}">${l}</button>`).join("")}</div><div id="cb"></div>`;
+  el.innerHTML = `<header class="top"><h1>Cook</h1><button class="btn ghost sm" id="prefs">${icon("sliders", 16)} Settings${prefsOn() ? `<i class="pdot"></i>` : ""}</button></header><div class="seg wide" id="sg">${[["recipes", "Recipes"], ["week", "This week"], ["kitchen", "My kitchen"]].map(([v, l]) => `<button data-v="${v}" class="${sub === v ? "on" : ""}">${l}</button>`).join("")}</div><div id="cb"></div>`;
   $$("#sg button", el).forEach((b) => b.onclick = () => { sub = b.dataset.v; cook(el, nav); });
   const box = $("#cb", el), redraw = () => cook(el, nav);
+  $("#prefs", el).onclick = () => prefsSheet(redraw);
   if (sub === "week") return week(box, redraw, nav);
   if (sub === "kitchen") return kitchen(box, redraw, nav);
   recipes(box, redraw, nav);
@@ -24,11 +26,12 @@ export function cook(el, nav, s) {
 }
 
 // ---------------------------------------------------------------- the categories
-function goalScore(r) { const i = recipeInfo(r).per, g = S.answers.members[0].goal, T = myTargets();
+const goalScore = (r) => bodyScore(r) + focusScore(r) * 12;
+function bodyScore(r) { const i = recipeInfo(r).per, g = S.answers.members[0].goal, T = myTargets();
   if (g === "lose") return i.protein / Math.max(1, i.kcal) * 100 - (i.kcal > T.kcal * 0.4 ? 3 : 0);
   if (g === "gain") return i.protein + i.kcal / 100;
   return i.fiber * 2 + r.ing.filter(([id]) => (productById(id) || {}).cat === "Produce").length * 2 - i.sugar / 5; }
-const GOALLINE = () => ({ lose: "High protein for the calories, so you stay full", gain: "Protein-packed to build muscle", maintain: "Balanced, with plenty of produce", health: "More fiber and produce, less sugar" }[S.answers.members[0].goal] || "Fits your numbers");
+const GOALLINE = () => (S.answers.focus || []).length ? S.answers.focus.map((k, i) => { const l = (FOCUS.find((f) => f[0] === k) || [])[1] || ""; return i ? l.toLowerCase() : l; }).join(", ") : ({ lose: "High protein for the calories, so you stay full", gain: "Protein-packed to build muscle", maintain: "Balanced, with plenty of produce", health: "More fiber and produce, less sugar" }[S.answers.members[0].goal] || "Fits your numbers");
 export function catList(k) {
   const ok = RECIPES.filter((r) => recipeFits(r).ok);
   if (k === "have") return ok.map((r) => [r, pantryMatch(r)]).filter(([, m]) => m >= 0.5).sort((a, b) => b[1] - a[1]).map(([r]) => r);
@@ -41,8 +44,9 @@ export function catList(k) {
 }
 const CATN = { have: ["Cook now with what you have", "You have most of the ingredients"], bought: ["From your last grocery run", "Uses what you just bought"], goal: ["Best for your goal", ""], quick: ["Ready in 15 minutes", "Weeknight fast"], prep: ["Meal prep", "Cook once, eat all week"], treats: ["Snacks & treats", "Still fits your numbers"] };
 
+const focusBit = (per) => { const f = (S.answers.focus || []).map((k) => FOCUS.find((x) => x[0] === k)).filter((x) => x && x[2] && x[0] !== "protein")[0]; return f ? ` · ${Math.round(per[f[0]])} ${f[2]}` : ""; };
 function card(r, wide) { const i = recipeInfo(r), have = haveIds(), n = r.ing.filter(([id]) => have.includes(id)).length;
-  return `<button class="rc2${wide ? " wide" : ""}" data-r="${r.id}">${recipePic(r)}<b>${esc(r.name)}</b><em>${icon("clock", 12)} ${r.min} min · ${Math.round(i.per.kcal)} kcal · ${Math.round(i.per.protein)} g protein</em>
+  return `<button class="rc2${wide ? " wide" : ""}" data-r="${r.id}">${recipePic(r)}<b>${esc(r.name)}</b><em>${icon("clock", 12)} ${r.min} min · ${Math.round(i.per.kcal)} kcal · ${Math.round(i.per.protein)} g protein${focusBit(i.per)}</em>
     ${n ? `<span class="have">${n}/${r.ing.length} in your kitchen</span>` : ""}</button>`; }
 function recipes(box, redraw, nav) {
   const rails = ["have", "bought", "goal", "quick", "prep", "treats"].map((k) => [k, catList(k)]).filter(([, l]) => l.length);
@@ -142,7 +146,7 @@ function week(box, redraw, nav) {
     ${L.length && best ? `<p class="small">${icon("shopping-cart", 14)} Shopping for it: <b>${money(best.total)}</b> at ${esc(storeById(best.id).name)} (${best.priced} of ${L.length} items priced).</p>` : ""}
     <div class="row2"><button class="btn ghost" id="re">${icon("refresh-cw", 18)} New plan</button><button class="btn ghost" id="cheap">${icon("piggy-bank", 18)} Make it cheaper</button></div></section>
     ${S.plan.week.map((d) => `<section class="card day"><div class="card-h"><b>${d.label}</b><span class="small muted">${a.mealPrep ? "" : d.mins ? d.mins + " min to cook" : "no cooking"}</span></div>
-      ${Object.entries(d.meals).map(([m, id]) => { const r = RECIPES.find((x) => x.id === id); return r ? `<button class="meal" data-r="${r.id}" data-d="${d.day}" data-m="${m}">${recipePic(r)}<span><small>${MEAL[m]}</small><b>${esc(r.name)}</b><em>${r.min} min · ${Math.round(recipeInfo(r).per.kcal)} kcal · ${Math.round(recipeInfo(r).per.protein)} g protein</em></span>${icon("chevron-right", 18)}</button>` : `<div class="meal empty"><small>${MEAL[m]}</small> Nothing fits. Loosen a filter in Account.</div>`; }).join("")}</section>`).join("")}
+      ${Object.entries(d.meals).map(([m, id]) => { const r = RECIPES.find((x) => x.id === id); return r ? `<button class="meal" data-r="${r.id}" data-d="${d.day}" data-m="${m}">${recipePic(r)}<span><small>${MEAL[m]}</small><b>${esc(r.name)}</b><em>${r.min} min · ${Math.round(recipeInfo(r).per.kcal)} kcal · ${Math.round(recipeInfo(r).per.protein)} g protein</em></span>${icon("chevron-right", 18)}</button>` : `<div class="meal empty"><small>${MEAL[m]}</small> Nothing fits. Loosen something in Settings, at the top.</div>`; }).join("")}</section>`).join("")}
     <button class="btn big" id="tolist">${icon("shopping-cart", 20)} Put the plan on my list</button>`;
   $("#re", box).onclick = () => { S.plan = makePlan(); save(); redraw(); };
   $("#cheap", box).onclick = () => { const before = planCost().week; S.plan = makePlan(S.answers, { cheap: true }); save(); toast("Saved " + money(Math.max(0, before - planCost().week))); redraw(); };

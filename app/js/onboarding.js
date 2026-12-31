@@ -111,7 +111,7 @@ function goal(q) {
   const MAIN = [["lose", "trending-down", "Lose weight", "A calorie target with plenty of protein"], ["gain", "dumbbell", "Build muscle", "More protein, a small calorie surplus"], ["maintain", "scale", "Maintain my weight", "Balanced meals at your calories"], ["health", "salad", "Eat healthier", "More produce and fiber, less sugar"]];
   const ALSO = [["spend", "piggy-bank", "Spend less on groceries"], ["prep", "package", "Meal prep for the week"], ["quick", "clock", "Quick, easy meals"], ["usehave", "refrigerator", "Cook with what I have"], ["track", "chart-column", "Track my nutrients"], ["family", "users", "Feed my family better"]];
   q.innerHTML = `<div class="opts">${MAIN.map(([id, ic, l, d]) => `<button class="opt gopt${me.goal === id ? " on" : ""}" data-g="${id}">${IC(ic)}<span><b>${l}</b><small>${d}</small></span><i class="tick">${icon("check", 14)}</i></button>`).join("")}</div><h3>Also help me…</h3><div id="also"></div>`;
-  $$("[data-g]", q).forEach((b) => b.onclick = () => { me.goal = b.dataset.g; if (me.goal === "lose" && !me.pace) me.pace = 1; if (me.goal === "gain") me.pace = me.pace && me.pace <= 0.5 ? me.pace : 0.5; save(); $$("[data-g]", q).forEach((x) => x.classList.toggle("on", x === b)); });
+  $$("[data-g]", q).forEach((b) => b.onclick = () => { me.goal = b.dataset.g; a.goalPicked = true; if (me.goal === "lose" && !me.pace) me.pace = 1; if (me.goal === "gain") me.pace = me.pace && me.pace <= 0.5 ? me.pace : 0.5; save(); $$("[data-g]", q).forEach((x) => x.classList.toggle("on", x === b)); });
   chips($("#also", q), ALSO, "goals", "tag");
 }
 
@@ -128,6 +128,12 @@ function stores(q) {
       const box = $(".opts.stores", q); chains.map((c) => $(`.opt[data-id="${c}"]`, q)).filter(Boolean).reverse().forEach((b) => box.prepend(b));
     } catch (err) { m.textContent = err.message === "ZIP not found" ? "We couldn't find that ZIP." : "Couldn't reach the map right now; you can still pick stores."; } };
 }
+
+// setting up starts at $50 a week for each person (you, and everyone you add), until you move the slider yourself
+function perPerson() { const a = S.answers; if (S.account || a.budgetSet) return; a.budget = Math.min(600, 50 * Math.max(1, a.members.length)); }
+// setting up starts on "Lose weight"; if you never tapped a goal and that isn't right for your age or your weight for
+// your height, it's "Maintain my weight"
+function startGoal(a) { const m = a.members[0]; if (S.account || a.goalPicked) return; const bmi = m.weightLb * 703 / (m.heightIn * m.heightIn); m.goal = bmi < 18.5 || m.age < 18 ? "maintain" : "lose"; }
 
 // ---------------------------------------------------------------- 4. about you (and anyone else you cook for)
 function members(q) {
@@ -153,9 +159,10 @@ function members(q) {
     $$(".member", q).forEach((el) => { const m = a.members[+el.dataset.i];
       $(".mname", el).oninput = (e) => { m.name = e.target.value; save(); };
       $$("[data-f]", el).forEach((f) => { if (f.classList.contains("seg")) { $$("button", f).forEach((b) => b.onclick = () => { m[f.dataset.f] = f.dataset.f === "pace" ? +b.dataset.v : b.dataset.v; save(); draw(); }); return; }
-        f.onchange = () => { const k = f.dataset.f, v = f.value; m[k] = ["age", "heightIn", "weightLb", "kcal", "protein", "goalLb"].includes(k) ? (v ? +v : null) : v; if (k === "weightLb" && m === me && v) logWeight(+v); save(); draw(); }; });
-      const d = $("[data-del]", el); if (d) d.onclick = () => { a.members.splice(+el.dataset.i, 1); save(); draw(); }; });
-    $("#add", q).onclick = () => { a.members.push({ name: "Person " + (a.members.length + 1), kind: "adult", sex: "male", age: 30, heightIn: 70, weightLb: 175, activity: "light", goal: "maintain", kcal: null, protein: null }); save(); draw(); };
+        f.onchange = () => { const k = f.dataset.f, v = f.value; if (k === "goal" && m === me) a.goalPicked = true;
+          m[k] = ["age", "heightIn", "weightLb", "kcal", "protein", "goalLb"].includes(k) ? (v ? +v : null) : v; if (k === "weightLb" && m === me && v) logWeight(+v); if (m === me) startGoal(a); save(); draw(); }; });
+      const d = $("[data-del]", el); if (d) d.onclick = () => { a.members.splice(+el.dataset.i, 1); perPerson(); save(); draw(); }; });
+    $("#add", q).onclick = () => { a.members.push({ name: "Person " + (a.members.length + 1), kind: "adult", sex: "male", age: 30, heightIn: 70, weightLb: 175, activity: "light", goal: "maintain", kcal: null, protein: null }); perPerson(); save(); draw(); };
   };
   draw();
 }
@@ -218,7 +225,7 @@ function kitchen(q) {
 
 // ---------------------------------------------------------------- 9. budget
 function budget(q) {
-  const a = S.answers;
+  const a = S.answers; perPerson();
   // the slider is drawn once and never replaced while you drag it (that's what made it stick); only the numbers update
   q.innerHTML = `<div class="budget-big" id="bgv"></div>
     <div class="bg-row"><button class="bg-step" id="bgm" aria-label="$5 less">${icon("minus", 20)}</button><input type="range" id="bg" class="bg-range" min="25" max="600" step="5" value="${a.budget}"><button class="bg-step" id="bgp" aria-label="$5 more">${icon("plus", 20)}</button></div>
@@ -236,7 +243,7 @@ function budget(q) {
       <div><b>${money0(a.budget * 52 / 12)}</b><span>per month</span></div><div><b>${money0(a.budget * 52)}</b><span>per year</span></div></div>
       <div class="note-card"><b>${cmp < 0.85 ? "Tight but doable" : cmp < 1.2 ? "Right on the typical budget" : "Room to spare"}</b><p class="small">The USDA's moderate food plan runs about ${money0(usdaWeek)}/week for ${people.toFixed(1).replace(".0", "")} ${people === 1 ? "person" : "people"}. You're at ${Math.round(cmp * 100)}% of that.</p>${bar(Math.min(1.6, cmp), 1.6, cmp < 0.85 ? "#E4533A" : cmp < 1.2 ? "#2F9E5F" : "#F3B23C")}</div>`;
   };
-  const set = (v) => { a.budget = Math.max(25, Math.min(600, Math.round(v / 5) * 5)); r.value = a.budget; draw(); };
+  const set = (v) => { a.budget = Math.max(25, Math.min(600, Math.round(v / 5) * 5)); r.value = a.budget; a.budgetSet = true; draw(); };
   r.addEventListener("input", () => set(+r.value));
   r.addEventListener("change", () => save());
   $("#bgm", q).onclick = () => { set(a.budget - 5); save(); };

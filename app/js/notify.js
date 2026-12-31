@@ -55,7 +55,7 @@ export function buildSchedule(from = new Date(), days = 8) {
       const go = at(day, sp.at), L = S.list.length ? S.list : planList(), cmp = myStores().map((id) => ({ id, ...listTotal(id, L) })).filter((x) => x.priced).sort((x, y) => y.priced - x.priced || x.total - y.total)[0];
       const nextCook = [1, 2, 3, 4, 5, 6].map((j) => { const x = new Date(day); x.setDate(x.getDate() + j); return DOW[x.getDay()]; }).find((dd) => a.mealPrep ? dd === prep : a.days[dd]);
       add("shop", minus(go, n.leadShop), `Grocery run at ${hm(go)}`, `${L.length} item${L.length === 1 ? "" : "s"}${cmp ? `, about ${money(cmp.total)} at ${storeById(cmp.id).name}` : ""}.${(S.coupons || []).some((c) => c.clipped) ? " Your clipped coupons are ready." : ""}${nextCook ? ` Next cooking day: ${LABEL[nextCook]}.` : ""}`, "shop", "shop" + dayId);
-      const eve = new Date(day); eve.setDate(eve.getDate() - 1); add("shop", at(eve, "19:30"), `Grocery run tomorrow`, `Take 30 seconds to snap your fridge so your list only has what you need.`, "scan", "shopeve" + dayId);
+      const eve = new Date(day); eve.setDate(eve.getDate() - 1); if (sp.days.length < 5) add("shop", at(eve, "19:30"), `Grocery run tomorrow`, `Take 30 seconds to snap your fridge so your list only has what you need.`, "scan", "shopeve" + dayId);
     }
     // food about to go bad
     if (k <= 4) { const soon = S.inv.filter((x) => x.exp && daysLeft(x.exp) === k); if (soon.length) { const ids = soon.map((x) => x.id), r = RECIPES.find((rr) => rr.ing.some(([i]) => ids.includes(i)));

@@ -56,3 +56,31 @@ html.t-spatial .qr, html.t-spatial .wc-code, html.t-spatial .cardfull, html.t-sp
 .look .l-dark { background: linear-gradient(180deg, #2C2C2C, #000); } .look .l-dark::after { background: rgba(255,255,255,.12); }
 .look .l-spatial { background: radial-gradient(30% 20% at 50% 34%, #DDFB94 0 40%, #7CC83A 62%, #F7FBEA 64% 72%, #2E9B3D 74% 86%, transparent 88%), radial-gradient(60% 45% at 28% 28%, rgba(82,189,74,.5), transparent 70%), linear-gradient(180deg, #262626, #000); }
 .look .l-spatial::after { top: auto; bottom: 10%; height: 22%; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.16); }
+
+/* every soft tint and white control the light look uses, in its dark version (Black and Spatial) */
+html:is(.t-dark, .t-spatial) .pill.bad, html:is(.t-dark, .t-spatial) .warn, html:is(.t-dark, .t-spatial) .exp.bad, html:is(.t-dark, .t-spatial) .tests .tic, html:is(.t-dark, .t-spatial) .k-expiry .tl-i, html:is(.t-dark, .t-spatial) .k-cook .tl-i, html:is(.t-dark, .t-spatial) .hscore.sb, html:is(.t-dark, .t-spatial) .sm-ic.bad { background: rgba(228,83,58,.2); color: #FF9A85; }
+html:is(.t-dark, .t-spatial) .exp.warn, html:is(.t-dark, .t-spatial) .k-shop .tl-i, html:is(.t-dark, .t-spatial) .fresh.old, html:is(.t-dark, .t-spatial) .hscore.sm, html:is(.t-dark, .t-spatial) .src, html:is(.t-dark, .t-spatial) .dbt td.best, html:is(.t-dark, .t-spatial) .prorow.on { background: rgba(243,178,60,.18) !important; color: #F7CB74; }
+html:is(.t-dark, .t-spatial) .note-card, html:is(.t-dark, .t-spatial) .coach, html:is(.t-dark, .t-spatial) .ins, html:is(.t-dark, .t-spatial) .cm-timer { background: rgba(243,178,60,.12) !important; border-color: rgba(243,178,60,.22) !important; color: var(--ink); }
+html:is(.t-dark, .t-spatial) .k-thaw .tl-i { background: rgba(90,160,230,.2); color: #9CCBF5; }
+html:is(.t-dark, .t-spatial) .pill.fam { background: rgba(120,132,255,.22); color: #B9C0FF; }
+html:is(.t-dark, .t-spatial) .pill.gfit, html:is(.t-dark, .t-spatial) .pill.auto, html:is(.t-dark, .t-spatial) .sm-ic.good { background: rgba(82,189,74,.18); color: #8FE08B; }
+html:is(.t-dark, .t-spatial) .cpn.clipped, html:is(.t-dark, .t-spatial) .way-opt.best { background: rgba(82,189,74,.12) !important; border-color: rgba(82,189,74,.35) !important; }
+html:is(.t-dark, .t-spatial) .srv select, html:is(.t-dark, .t-spatial) .srv input, html:is(.t-dark, .t-spatial) .rl select, html:is(.t-dark, .t-spatial) .rl2-m select, html:is(.t-dark, .t-spatial) .rule select, html:is(.t-dark, .t-spatial) .rule input, html:is(.t-dark, .t-spatial) .sortrow select, html:is(.t-dark, .t-spatial) .wcard, html:is(.t-dark, .t-spatial) .dbt .l, html:is(.t-dark, .t-spatial) .scan-idle .btn, html:is(.t-dark, .t-spatial) .coupon.on .clip, html:is(.t-dark, .t-spatial) .cpn-r .clip.on, html:is(.t-dark, .t-spatial) .hr-white, html:is(.t-dark, .t-spatial) .avatar.edit .cam { background-color: #232625; color: var(--ink); border-color: var(--glass-b); }
+html:is(.t-dark, .t-spatial) .hero, html:is(.t-dark, .t-spatial) .plan-hero, html:is(.t-dark, .t-spatial) .gear-hero { background: linear-gradient(180deg, rgba(82,189,74,.12), var(--glass)) !important; color: var(--ink); }
+html:is(.t-dark, .t-spatial) .rd-hero { background: radial-gradient(circle at 50% 60%, rgba(255,255,255,.1), transparent 70%); }
+html:is(.t-dark, .t-spatial) .art { background: rgba(255,255,255,.07) !important; }
+html:is(.t-dark, .t-spatial) .k3d { background: #1B1D1C; }
+html:is(.t-dark, .t-spatial) .sw { background: rgba(255,255,255,.2); }
+html:is(.t-dark, .t-spatial) .sw.on { background: var(--green); }
+html:is(.t-dark, .t-spatial) .opt.on, html:is(.t-dark, .t-spatial) .tag.on, html:is(.t-dark, .t-spatial) .fchip.on, html:is(.t-dark, .t-spatial) .daychip.on, html:is(.t-dark, .t-spatial) .dayrow.on .daychip { background: rgba(82,189,74,.18) !important; border-color: #52BD4A !important; color: var(--ink); }
+html:is(.t-dark, .t-spatial) .opt.store.near, html:is(.t-dark, .t-spatial) .banner, html:is(.t-dark, .t-spatial) .coupon, html:is(.t-dark, .t-spatial) .cpn, html:is(.t-dark, .t-spatial) .card.smart { border-color: rgba(255,255,255,.14); }
+html:is(.t-dark, .t-spatial) .alc-h .ic { color: #F0A3B4; }
+html:is(.t-dark, .t-spatial) .cp-l, html:is(.t-dark, .t-spatial) .fq, html:is(.t-dark, .t-spatial) .fbox.ask span { color: #F7CB74; }
+html:is(.t-dark, .t-spatial) .nf-src { color: var(--muted); }
+html:is(.t-dark, .t-spatial) .bad { color: #FF8A73; }
+html:is(.t-dark, .t-spatial) .btn.bad { color: #FF8A73; }
+html.t-dark { --sheet: #141615; } html.t-spatial { --sheet: #111312; }
+html:is(.t-dark, .t-spatial) .sticky-cta, html:is(.t-dark, .t-spatial) .cmpbar { background: #232625; color: var(--ink); box-shadow: 0 0 0 1px var(--glass-b), 0 8px 24px rgba(0,0,0,.5); }
+html:is(.t-dark, .t-spatial) .k3d-count { background: rgba(20,22,21,.85); color: var(--green-d); }
+html:is(.t-dark, .t-spatial) .mic { color: #D9A98A; }
+html.t-dark .cookmode { background: #101211 !important; } html.t-spatial .cookmode { background: #0D0F0E !important; }

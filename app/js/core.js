@@ -13,13 +13,14 @@ export const APP = { name: "Smart Cart", tagline: "Groceries, by the numbers", a
 const KEY = "cartchart.v1";   // saved-data key from before the Smart Cart name: kept so nobody loses their data
 
 // ---------------------------------------------------------------- state
+const everyDay = (v) => ({ mon: v, tue: v, wed: v, thu: v, fri: v, sat: v, sun: v });
 const fresh = () => ({
   account: null,
   answers: {
-    goals: [], blockers: [], stores: [], zip: "", place: null, meals: ["breakfast", "lunch", "dinner"],
-    members: [{ name: "Me", kind: "adult", sex: "female", age: 30, heightIn: 66, weightLb: 160, activity: "light", goal: "maintain", kcal: null, protein: null }],
-    days: { mon: 30, tue: 30, wed: 30, thu: 30, fri: 30, sat: 60, sun: 60 }, mealPrep: false, cookAt: {}, shop: { days: ["sat"], at: "10:00" }, prepDay: "",
-    restrictions: [], dislikes: [], tools: [], budget: 120, pantry: []
+    goals: [], blockers: ["overspend"], stores: [], zip: "", place: null, meals: ["breakfast", "lunch", "dinner", "snack"],
+    members: [{ name: "Me", kind: "adult", sex: "female", age: 30, heightIn: 66, weightLb: 160, activity: "light", goal: "lose", pace: 1, kcal: null, protein: null }],
+    days: everyDay(60), mealPrep: false, cookAt: everyDay("15:00"), shop: { days: Object.keys(everyDay(1)), at: "15:00" }, prepDay: "",
+    restrictions: [], dislikes: [], tools: [], focus: [], maxMin: 0, budget: 50, pantry: []
   },
   list: [], plan: null, log: [], saved: [], spent: [],
   prices: {},                    // from your receipts: { storeId: { itemId: { price, at, name } } }
@@ -162,8 +163,13 @@ export function recipeFits(r, a = S.answers) {
   const bad = info.allergens.filter((x) => a.restrictions.includes(x)); if (bad.length) why.push("has " + bad.join(", "));
   for (const d of DIET_NEEDS) if (a.restrictions.includes(d) && !info.diets.includes(d)) why.push("not " + d);
   if (r.ing.some(([id]) => (a.dislikes || []).includes(id))) why.push("has something you skip");
+  if (a.maxMin && r.min > a.maxMin) why.push("takes over " + a.maxMin + " min");
   return { ok: !why.length, why, info };
 }
+// what you're prioritizing (Cook → the settings button): 0 to 1 for each, per serving, added up
+export const FOCUS = [["protein", "More protein", "g protein"], ["fiber", "More fiber", "g fiber"], ["kcal", "Fewer calories", ""], ["sugar", "Less sugar", "g sugar"], ["sodium", "Less sodium", "mg sodium"], ["carbs", "Fewer carbs", "g carbs"], ["fat", "Less fat", "g fat"]];
+const MOST = { protein: 40, fiber: 12, kcal: 700, sugar: 20, sodium: 900, carbs: 60, fat: 25 };
+export function focusScore(r, a = S.answers) { const f = a.focus || []; if (!f.length) return 0; const per = recipeInfo(r).per; return f.reduce((t, k) => { const v = Math.min(1, (per[k] || 0) / MOST[k]); return t + (k === "protein" || k === "fiber" ? v : 1 - v); }, 0); }
 export function pantryMatch(r, pantry = haveIds()) { return r.ing.filter(([id]) => pantry.includes(id)).length / r.ing.length; }
 
 // ---------------------------------------------------------------- body targets
@@ -223,7 +229,7 @@ export function householdServings() { return S.answers.members.reduce((t, m) => 
 
 // ---------------------------------------------------------------- the week's plan and its shopping list
 export const DAYS = [["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"], ["fri", "Fri"], ["sat", "Sat"], ["sun", "Sun"]];
-function lean(r, a) { const i = recipeInfo(r), g = a.members[0].goal; let s = 0;
+function lean(r, a) { const i = recipeInfo(r), g = a.members[0].goal; let s = focusScore(r, a) * 1.6;
   if (a.restrictions.includes("highprotein") || g === "gain") s += Math.min(2, i.per.protein / 15);
   if (g === "lose") s += Math.min(2, i.per.protein / Math.max(1, i.per.kcal) * 25) + (i.per.kcal < 500 ? 0.6 : 0);
   if (a.restrictions.includes("lowcal") && i.diets.includes("lowcal")) s += 1.2;

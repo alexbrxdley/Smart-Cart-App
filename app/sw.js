@@ -1,7 +1,7 @@
 // Offline support: always try the network first (so updates show up right away), fall back to the saved copy.
 // Reminders: the app hands this worker its upcoming schedule. When a push arrives from your data server (or the browser
 // runs a periodic sync), the worker shows whatever has come due, so reminders arrive even with the app closed.
-const C = "smartcart-v18", SCHED = "cartchart-schedule";   // schedule cache keeps its old name so saved reminders carry over
+const C = "smartcart-v20", SCHED = "cartchart-schedule";   // schedule cache keeps its old name so saved reminders carry over
 self.addEventListener("install", (e) => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C && k !== SCHED).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {
