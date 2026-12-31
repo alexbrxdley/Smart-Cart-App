@@ -697,3 +697,8 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
 .ring-in b [data-roll], .ring-in b .rl { font: inherit; color: inherit; } .ring-in b [data-roll] { display: inline; } .ring-in b .rl { display: inline-flex; }
 
 .k3d-canvas { touch-action: manipulation; } .k3d-name.hov { background: #fff; color: #14532d; }
+
+/* the Scan page: the zoom, the light and the tips only while the camera is on; the photo button's icon in its own colour, beside its words */
+.scan-idle[hidden], .zoomrow[hidden], .scan-tools[hidden], .scan-tools [hidden] { display: none; }
+.scan-idle .btn .ic { color: inherit; opacity: 1; } .scan-idle .btn { flex-direction: row; }
+.scan-idle .btn.file input { display: none; }
