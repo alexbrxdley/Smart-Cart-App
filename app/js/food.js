@@ -31,8 +31,12 @@ export async function offSearch(q, n = 12) {
 }
 export async function offProduct(code) {
   const F = "code,product_name,brands,quantity,product_quantity,product_quantity_unit,serving_size,serving_quantity,nutriments,allergens_tags,nutriscore_grade,nova_group,image_front_small_url,ingredients_text_en,ingredients_text,labels_tags,additives_tags,categories_tags,nutrition_data_per";
-  const r = await fetch("https://world.openfoodfacts.org/api/v2/product/" + encodeURIComponent(code) + ".json?fields=" + F).then((x) => x.json());
-  return r && r.status === 1 ? fromOFFProduct(r.product) : null;
+  // two addresses for the same data, and never more than 7 seconds each: a slow or busy one doesn't leave you waiting
+  let err = null;
+  for (const host of ["world", "us"]) { const c = new AbortController(), t = setTimeout(() => c.abort(), 7000);
+    try { const x = await fetch("https://" + host + ".openfoodfacts.org/api/v2/product/" + encodeURIComponent(code) + ".json?fields=" + F, { signal: c.signal }); const r = await x.json(); clearTimeout(t); if (r && r.status === 1) return fromOFFProduct(r.product); if (r && r.status === 0) return null; err = new Error("status " + x.status); }
+    catch (e) { clearTimeout(t); err = e; } }
+  throw err;
 }
 
 // ---------------------------------------------------------------- one shape for every source
@@ -73,7 +77,7 @@ export function openFood(f, o = {}) {
   const prices = pricesFor(f), missing = myStores().filter((id) => !prices.some((x) => x.id === id));
   const portions = (f.portions || []).slice(); if (f.kind === "off" || f.kind === "brand") portions.unshift([f.servingText, f.servingG]); if (!portions.some((x) => x[1] === 100)) portions.push(["100 g", 100]);
   sheet(`<div class="food-h">${pic(f, "lg")}<div><h2>${esc(f.name)}</h2><p class="muted small">${esc([f.brand, f.size, f.code].filter(Boolean).join(" · "))}</p></div></div>
-    ${bad.length ? `<p class="warn">Contains ${bad.join(", ")} (in your restrictions)</p>` : mine.length && f.lab ? `<p class="okmsg">Nothing from your restrictions listed</p>` : ""}
+    ${bad.length ? `<p class="warn">Contains ${bad.join(", ")} (in your restrictions)</p>` : mine.length && f.noAllergenInfo ? `<p class="warn">No ingredient list on file: check the package for your restrictions</p>` : mine.length && f.lab ? `<p class="okmsg">Nothing from your restrictions listed</p>` : ""}
     ${f.ns && f.ns.length === 1 || f.nova ? `<div class="scores">${f.ns && f.ns.length === 1 ? `<div class="score" style="background:${NS[f.ns]}"><b>${f.ns.toUpperCase()}</b><span>Nutri-Score</span></div>` : ""}${f.nova ? `<div class="score nova n${f.nova}"><b>${f.nova}</b><span>NOVA</span></div><div class="score-t">${NOVA[f.nova]}</div>` : ""}</div>` : ""}
     <h3>Prices</h3><div class="prices">${prices.map((x, k) => `<div class="pr${k === 0 && prices.length > 1 ? " best" : ""}">${storeBadge(storeById(x.id), 32, S.logo)}<span class="pr-t"><b>${esc(storeById(x.id).name)}</b><em>${esc(x.i.name || "")}${x.i.size ? " · " + esc(x.i.size) : ""}</em><em class="src">${esc(srcLabel(x.i))}</em></span><span class="pr-p">${x.i.sale && x.i.reg ? `<s>${money(x.i.reg)}</s>` : ""}<b>${money(x.i.price)}</b></span></div>`).join("") || ""}
       ${missing.length ? `<p class="small muted">${prices.length ? "No price yet at " : "No price yet at your stores: "}${missing.map((id) => esc(storeById(id).name)).join(", ")}. Log a grocery run there (snap the receipt) and its prices fill in.</p>` : ""}</div>
@@ -112,6 +116,11 @@ export function searchUI(box, { placeholder = "Search any food, brand or grocery
   const out = $("#fsr", box); let tm, seq = 0;
   const GROUPS = [["mine", "Groceries & brands"], ["aldi", "On the ALDI shelf"], ["usda", "USDA foods"], ["off", "Every packaged food (Open Food Facts)"]];
   $("#fsq", box).oninput = (e) => { clearTimeout(tm); const v = e.target.value.trim(); document.body.classList.toggle("searching", v.length >= 2); if (v.length < 2) { out.innerHTML = ""; return; }
+    // the numbers under a barcode: look that exact product up
+    const num = v.replace(/[\s-]/g, ""); if (/^\d{8,14}$/.test(num)) { const my = ++seq; out.innerHTML = `<p class="muted center">Looking up barcode ${esc(num)}…</p>`;
+      tm = setTimeout(async () => { const { findBarcode } = await import("./barcode.js"), r = await findBarcode(num); if (my !== seq) return; const f = r.food;
+        out.innerHTML = f ? `<div class="fgrp"><h3>Barcode ${esc(num)}</h3><button class="meal" id="bcf">${pic(f)}<span><b>${esc(f.name)}</b><em>${esc([f.brand, f.servingText].filter(Boolean).join(" · "))}</em></span><i>›</i></button></div>` : `<p class="muted center">${r.none ? "No food with that barcode yet. Check the numbers, or search by its name." : "Couldn't reach the food database. Check your connection and try again."}</p>`;
+        const b = $("#bcf", out); if (b) b.onclick = () => openFood(f, { after }); }, 450); return; }
     tm = setTimeout(() => { const my = ++seq, parts = {}; out.innerHTML = GROUPS.map(([k, l]) => `<div class="fgrp" id="g-${k}"><h3>${l}</h3><p class="small muted">Searching…</p></div>`).join("");
       searchAll(v, (k, r) => { if (my !== seq) return; parts[k] = r; const g = $("#g-" + k, out); if (!g) return;
         if (r === null) { g.innerHTML = `<h3>${GROUPS.find((x) => x[0] === k)[1]}</h3><p class="small muted">Offline right now.</p>`; return; }

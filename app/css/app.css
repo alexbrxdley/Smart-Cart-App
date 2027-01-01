@@ -707,3 +707,11 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
 .pdot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); margin-left: 2px; }
 .prefs-foot { position: sticky; bottom: 0; margin-top: 18px; padding: 10px 0 4px; background: linear-gradient(180deg, transparent, var(--sheet, #fff) 30%); }
 a.setrow { color: inherit; text-decoration: none; }
+
+/* the daily list on Today */
+.habits .bar { margin-bottom: 4px; } .hrow { border-top: 1px solid var(--line); } .bar + .hrow { border-top: 0; }
+.hmain { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 0; min-height: 48px; } .hmain b { display: block; font-size: 14px; } .hmain em { display: block; font-style: normal; font-size: 12px; color: var(--muted); }
+.hmain .sck { width: 28px; height: 28px; transition: background .18s, border-color .18s; } .hrow.ok .sck { background: var(--green); border-color: var(--green); color: #fff; } .hrow.ok b { color: var(--muted); }
+.hbtns { margin-top: 12px; align-items: center; } .hnote { border-left: 3px solid var(--green); padding-left: 10px; }
+.meal .hp { display: grid; place-items: center; color: var(--green); } .meal.in { opacity: .55; }
+.hedit { display: flex; align-items: center; gap: 8px; padding: 8px 0; } .hedit input { flex: 1; min-width: 0; margin: 0; } .hedit [data-up] svg { transform: rotate(-90deg); } .hedit [disabled] { opacity: .3; }

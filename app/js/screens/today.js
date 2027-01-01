@@ -11,6 +11,7 @@ import { openRecipe } from "./cook.js";
 import { weekCard, bindWeek, inboxSheet, unread } from "../remind.js";
 import { smartCard, bindSmart, quickAdd } from "./smartui.js";
 import { catList } from "./cook.js";
+import { habitCard, bindHabits } from "../habits.js";
 import "../depth.js";
 
 // dinner ideas for tonight: what you can mostly make already, then the best for your goal (never what you can't eat)
@@ -38,6 +39,8 @@ export function today(el, nav, sub) {
 
   <button class="snaphero" data-a="snap"><span class="snapic">${icon("camera", 26)}</span><span><b>Snap your meal</b><em>A photo or a sentence becomes calories and macros</em></span>${icon("chevron-right", 18)}</button>
   <section class="quick4"><button data-a="log">${icon("utensils", 22)}<span>Log food</span></button><button data-a="run">${icon("receipt", 22)}<span>Grocery run</span></button><button data-a="scan">${icon("scan-barcode", 22)}<span>Scan</span></button><button data-a="cook">${icon("chef-hat", 22)}<span>What can I cook?</span></button></section>
+
+  ${habitCard()}
 
   ${done < steps.length && !S.seen.start ? `<section class="card start"><div class="card-h"><b>Get started</b><span class="small muted">${done} of ${steps.length}</span></div><div class="bar"><i style="width:${done / steps.length * 100}%;background:var(--green)"></i></div>
     ${steps.map(([k, l, sub, ok]) => `<button class="srow${ok ? " ok" : ""}" data-s="${k}"><span class="sck">${ok ? icon("check", 16) : ""}</span><span><b>${l}</b><em>${sub}</em></span>${ok ? "" : icon("chevron-right", 18)}</button>`).join("")}
@@ -70,7 +73,7 @@ export function today(el, nav, sub) {
   const deck = $(".deck", el); if (deck) { window.SCDepth(deck, { onOpen: (c) => openRecipe(RECIPES.find((r) => r.id === c.dataset.idea), { after: redraw }) }); }
   const redraw = () => today(el, nav);
   bindMode(el, () => today(el, nav));
-  $("#bell", el).onclick = () => inboxSheet(redraw, nav); bindWeek(el, redraw); bindSmart(el, redraw);
+  $("#bell", el).onclick = () => inboxSheet(redraw, nav); bindWeek(el, redraw); bindSmart(el, redraw); bindHabits(el);
   import("../feel.js").then((F) => { if (!el.isConnected || !$("#qadd", el) || $(".plus", el)) return; F.plus(el, [["shopping-cart", "Add to my list", () => quickAdd(redraw)], ["camera", "Snap a meal", () => import("./meal.js").then((M) => M.mealSnap(redraw))], ["scan-barcode", "Scan a food", () => nav("scan")], ["receipt", "Log a grocery run", () => import("../receipt.js").then((R) => R.logRun(redraw))]]); $("#qadd", el).style.display = "none"; });
   $("#qadd", el).onclick = () => quickAdd(redraw); if (sub === "add") setTimeout(() => quickAdd(redraw), 300);
   $$("[data-a]", el).forEach((b) => b.onclick = () => ({ snap: () => import("./meal.js").then((M) => M.mealSnap(redraw)), log: () => logSheet(redraw), run: () => logRun((to) => to === "cook" ? nav("cook", "bought") : redraw()), scan: () => nav("scan"), cook: () => nav("cook", "have"), pantry: () => nav("cook", "kitchen"), spend: () => nav("shop", "spending") })[b.dataset.a]());

@@ -5,7 +5,7 @@ import { pic, recipePic } from "../art.js";
 import { VOCAB, remember, quickIdeas, slugId } from "../vision.js";
 import { usda } from "../food.js";
 import { aiOn } from "../ai.js";
-import { offProduct, openFood, searchUI, fromItem } from "../food.js";
+import { openFood, searchUI, fromItem } from "../food.js";
 import { startScanner } from "../scanner.js";
 import { logRun, addPicker } from "../receipt.js";
 
@@ -37,7 +37,9 @@ function codeMode(box) {
     const sbx = $("#sbx", box), idle = $("#idle", box); idle.hidden = true; $("#stools", box).hidden = false;
     const holder = document.createElement("div"); holder.className = "cam"; sbx.appendChild(holder);
     cam = await startScanner(holder, (code) => { stopScan(); holder.remove(); idle.hidden = false; $("#stools", box).hidden = true; lookup(code, box); },
-      { onStatus: (s) => { if (s === "blocked" || s === "nocamera") { holder.remove(); idle.hidden = false; $("#stools", box).hidden = true; toast(s === "blocked" ? "Camera blocked: allow it in your browser settings, then try again" : "No camera found"); } } });
+      { onStatus: (s) => { if (s === "blocked" || s === "nocamera") { holder.remove(); idle.hidden = false; $("#stools", box).hidden = true; const nat = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+        $("#res", box).innerHTML = `<div class="card"><b>${s === "blocked" ? "The camera is turned off for Smart Cart" : "The camera didn't start"}</b><p class="small muted">${s === "blocked" ? (nat ? "Open your phone's Settings, tap Smart Cart, and turn Camera on." : "Allow the camera for this site in your browser's settings.") + " Or use a photo of the barcode, or type its numbers." : "Close other apps that use the camera and try again, use a photo of the barcode, or type its numbers."}</p></div>`; }
+      if (s === "slow") { const t = $("#sst", box); if (t) t.textContent = "Not reading? Move back a little, or use a photo instead"; } } });
     if (cam && cam.hasTorch) { const t = $("#torch", box); t.hidden = false; t.onclick = async () => t.classList.toggle("on", await cam.torch()); }
     if (cam && cam.zoom) { const z = $("#zm", box); z.min = cam.zoom.min; z.max = cam.zoom.max; z.value = cam.zoom.v; $("#zrow", box).hidden = false; z.oninput = () => cam.setZoom(+z.value); }
   };
@@ -52,10 +54,12 @@ export async function lookup(code, box) {
   try {
     if (!/^\d{6,14}$/.test(code)) { res.innerHTML = `<div class="card"><b>QR code</b><p class="small qrtext">${esc(code)}</p>${/^https?:\/\//i.test(code) ? `<a class="btn" href="${esc(code)}" target="_blank" rel="noopener noreferrer">${icon("arrow-right", 16)} Open link</a>` : ""}<button class="btn ghost sm" id="qrcopy">Copy</button></div>`;
       $("#qrcopy", res).onclick = () => import("../feel.js").then((F) => F.copy($("#qrcopy", res), code)); return; }
-    let p = await offProduct(code); if (!p && code.length === 12) p = await offProduct("0" + code); if (!p && code.length === 13 && code[0] === "0") p = await offProduct(code.slice(1));
-    if (!p) { res.innerHTML = `<div class="card"><b>Not found</b><p class="small muted">Barcode ${esc(code)} isn't in Open Food Facts yet. Anyone can add it at openfoodfacts.org.</p></div>`; return; }
-    res.innerHTML = ""; openFood(p);
-  } catch (e) { res.innerHTML = `<p class="bad center">Couldn't reach the food database. Check your connection.</p>`; }
+    const { findBarcode } = await import("../barcode.js"), r = await findBarcode(code);
+    if (r.food) { res.innerHTML = ""; openFood(r.food); return; }
+    res.innerHTML = r.none ? `<div class="card"><b>Not found</b><p class="small muted">Barcode ${esc(code)} isn't in Open Food Facts or USDA's label database yet. Search its name instead: a near match has almost the same label.</p><button class="btn sm" id="byname">${icon("search", 16)} Search by name</button></div>`
+      : `<div class="card"><b>Couldn't reach the food database</b><p class="small muted">${r.error === "offline" ? "Check your connection, then try again." : "It's busy right now. Try again in a moment."}</p><button class="btn sm" id="again">Try again</button></div>`;
+    const bn = $("#byname", res), ag = $("#again", res); if (bn) bn.onclick = () => { const q = $("#fsq", box); if (q) q.focus(); }; if (ag) ag.onclick = () => lookup(code, box);
+  } catch (e) { res.innerHTML = `<p class="bad center">Couldn't look that up. Try again.</p>`; }
 }
 
 // ---------------------------------------------------------------- fridge & pantry photo

@@ -15,7 +15,9 @@ export function normFmt(f, code = "") { const x = String(f || "").toLowerCase().
 export async function wasm() {
   if (W) return W; if (typeof WebAssembly !== "object") throw new Error("no wasm");
   const base = new URL("../vendor/zxing-wasm/", import.meta.url).href, m = await import("../vendor/zxing-wasm/reader/index.js");
-  await m.prepareZXingModule({ overrides: { locateFile: (path, prefix) => path.endsWith(".wasm") ? base + path : prefix + path }, fireImmediately: true }); W = m; return W;
+  // (the reader's file is fetched here and handed over whole: inside the phone apps, WebAssembly can refuse to stream it)
+  const bin = await fetch(base + "zxing_reader.wasm").then((r) => r.ok || r.status === 0 ? r.arrayBuffer() : Promise.reject(new Error("wasm " + r.status)));
+  await m.prepareZXingModule({ overrides: { wasmBinary: bin, locateFile: (path, prefix) => path.endsWith(".wasm") ? base + path : prefix + path }, fireImmediately: true }); W = m; return W;
 }
 const WOPT = { formats: ["EAN13", "EAN8", "UPCA", "UPCE", "QRCode", "Code128", "Code39", "ITF", "DataMatrix", "PDF417"], tryHarder: true, tryRotate: true, tryInvert: true, tryDownscale: true, maxNumberOfSymbols: 1 };
 // unsharp mask on brightness: makes slightly blurry bars crisp again (camera shake, focus hunting)
@@ -30,22 +32,24 @@ export function sharpen(d, k = 2, R = 2) {
 const SHARP = Object.assign({}, { formats: ["EAN13", "EAN8", "UPCA", "UPCE", "QRCode", "Code128", "DataMatrix"], tryHarder: true, tryRotate: true, tryInvert: false, tryDownscale: true, maxNumberOfSymbols: 1, binarizer: "FixedThreshold" });
 // UPC/EAN check digit (a second guard against misreads)
 export function checkDigitOK(c) { if (!/^\d{8}$|^\d{12,13}$/.test(c)) return true; const d = c.padStart(13, "0").split("").map(Number); const sum = d.slice(0, 12).reduce((t, v, i) => t + v * (i % 2 ? 3 : 1), 0); return (10 - sum % 10) % 10 === d[12]; }
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
 export async function startScanner(box, onCode, { onStatus = () => {} } = {}) {
   box.innerHTML = `<video playsinline muted autoplay></video><div class="sc-frame"><i></i></div><div class="sc-line"></div>`;
   const video = box.querySelector("video");
   let stream, stopped = false, timer = 0, detector = null, Z = null, reader = null;
   const stop = () => { stopped = true; clearTimeout(timer); if (stream) stream.getTracks().forEach((t) => t.stop()); };
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { onStatus("nocamera"); return { stop, torch: async () => false }; }
   const ask = (c) => navigator.mediaDevices.getUserMedia({ audio: false, video: c });
   try { stream = await ask({ facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }); }
   catch (e) { if (e && e.name === "NotAllowedError") { onStatus("blocked"); return { stop, torch: async () => false }; }
     try { stream = await ask({ facingMode: "environment" }); } catch (e2) { onStatus(e2 && e2.name === "NotAllowedError" ? "blocked" : "nocamera"); return { stop, torch: async () => false }; } }
-  video.srcObject = stream; await video.play().catch(() => {});
+  video.setAttribute("playsinline", ""); video.muted = true; video.srcObject = stream; await within(video.play(), 2500).catch(() => {});
   const track = stream.getVideoTracks()[0], caps = track.getCapabilities ? track.getCapabilities() : {};
   try { if ((caps.focusMode || []).includes("continuous")) await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch (e) {}
   // phones with several lenses can't focus up close on the main one: a little zoom lets you hold the phone farther away, where it focuses
   let zoom = null; if (caps.zoom && caps.zoom.max > 1) { zoom = { min: caps.zoom.min || 1, max: Math.min(caps.zoom.max, 4), v: Math.min(2, caps.zoom.max) }; try { await track.applyConstraints({ advanced: [{ zoom: zoom.v }] }); } catch (e) { zoom = null; } }
   if ("BarcodeDetector" in window) { try { const ok = await window.BarcodeDetector.getSupportedFormats(); const f = FORMATS.filter((x) => ok.includes(x)); if (f.includes("ean_13")) detector = new window.BarcodeDetector({ formats: f }); } catch (e) {} }
-  try { Z = await wasm(); } catch (e) { console.warn("zxing-wasm", e); }
+  try { Z = await within(wasm(), 6000); } catch (e) { console.warn("zxing-wasm", e); wasm().then((m) => { Z = m; }).catch(() => {}); }   // (slow to load: start with the other reader, and switch when it arrives)
   if (!Z && !detector) { await loadZX(); const X = window.ZXing, h = new Map(); h.set(X.DecodeHintType.POSSIBLE_FORMATS, [X.BarcodeFormat.EAN_13, X.BarcodeFormat.EAN_8, X.BarcodeFormat.UPC_A, X.BarcodeFormat.UPC_E, X.BarcodeFormat.QR_CODE, X.BarcodeFormat.CODE_128]); h.set(X.DecodeHintType.TRY_HARDER, true); reader = new X.MultiFormatReader(); reader.setHints(h); }
   onStatus("scanning");
   const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
@@ -69,15 +73,22 @@ export async function startScanner(box, onCode, { onStatus = () => {} } = {}) {
   let last = "", same = 0;
   const tick = async () => {
     if (stopped) return;
-    if (!busy && video.readyState >= 2 && video.videoWidth) { busy = true; const code = await read(); busy = false;
+    if (!busy && video.readyState >= 2 && video.videoWidth) { busy = true; let code = null; try { code = await within(read(), 3000); } catch (e) {} busy = false;
       const weak = code && code.startsWith("js:"), c = weak ? code.slice(3) : code;
       if (c && !stopped && checkDigitOK(c)) {
         // ZXing-C++ checks its own codes; a read from the older engines must repeat (or match ZXing-C++) before we trust it
         if (c === last) same++; else same = 1; last = c;
         const strong = Z && !weak && !(detector && (turn - 1) % 5 === 4);
         if (strong || same >= 2 || /[^0-9]/.test(c)) { const code = c; navigator.vibrate && navigator.vibrate(60); box.classList.add("hit"); stop(); onCode(code, normFmt(lastFmt, code)); return; } } }
-    if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(() => tick()); else timer = setTimeout(tick, 40);
+    // (a plain timer, not the video's own frame signal: on iPhones that signal can stop, and the scanner with it)
+    if (video.paused && !document.hidden) video.play().catch(() => {});
+    if (!told && performance.now() - t0 > 9000) { told = true; onStatus("slow"); }
+    timer = setTimeout(tick, 30);
   };
+  let told = false; const t0 = performance.now();
+  // the camera stopped (a call, another app): start it again instead of showing a frozen picture
+  const again = async () => { if (stopped || track.readyState === "live" && stream.active) return; try { const s2 = await ask({ facingMode: { ideal: "environment" } }); if (stopped) return s2.getTracks().forEach((t) => t.stop()); stream = s2; video.srcObject = s2; video.play().catch(() => {}); } catch (e) {} };
+  track.addEventListener("ended", again);
   tick();
   let lit = false;
   return { stop, hasTorch: !!caps.torch, zoom, setZoom: async (v) => { try { await track.applyConstraints({ advanced: [{ zoom: v }] }); } catch (e) {} },

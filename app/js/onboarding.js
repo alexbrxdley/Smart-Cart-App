@@ -170,6 +170,9 @@ function members(q) {
 // ---------------------------------------------------------------- 6. days & time
 function days(q) {
   const a = S.answers;
+  // setting up starts on 60 minutes at 3pm, every day, for cooking and shopping, until you change something here yourself
+  if (!S.account && !a.daysSet) { a.mealPrep = false; a.days = {}; a.cookAt = {}; for (const [d] of DAYS) { a.days[d] = 60; a.cookAt[d] = "15:00"; } a.shop = { days: DAYS.map(([d]) => d), at: "15:00" }; save(); }
+  q.addEventListener("input", () => { a.daysSet = true; }); q.addEventListener("click", (e) => { if (e.target.closest("button")) { a.daysSet = true; save(); } });
   const draw = () => {
     const total = DAYS.reduce((t, [d]) => t + (a.days[d] || 0), 0);
     q.innerHTML = `<div class="seg wide" id="mode"><button class="${a.mealPrep ? "" : "on"}" data-v="0">Cook day by day</button><button class="${a.mealPrep ? "on" : ""}" data-v="1">Meal prep once a week</button></div>
@@ -180,7 +183,7 @@ function days(q) {
       <label class="srv">Around <input type="time" id="sht" value="${shopPlan().at}"></label>
       <div class="stat-row"><div><b>${Math.floor(total / 60)}h ${total % 60}m</b><span>cooking a week</span></div><div><b>${DAYS.filter(([d]) => a.days[d]).length}</b><span>cooking days</span></div></div>`;
     $$("#mode button", q).forEach((b) => b.onclick = () => { a.mealPrep = b.dataset.v === "1"; save(); draw(); });
-    $$(".daychip", q).forEach((b) => b.onclick = () => { const d = b.dataset.d; a.days[d] = a.days[d] ? 0 : 30; save(); draw(); });
+    $$(".daychip", q).forEach((b) => b.onclick = () => { const d = b.dataset.d; a.days[d] = a.days[d] ? 0 : 60; save(); draw(); });
     $$("input[type=range]", q).forEach((r) => r.oninput = () => { a.days[r.dataset.d] = +r.value; r.nextElementSibling.textContent = +r.value ? r.value + " min" : "Off"; r.parentElement.classList.toggle("on", +r.value > 0); save(); });
     $$("input[type=range]", q).forEach((r) => r.onchange = draw);
     a.cookAt = a.cookAt || {}; $$("[data-t]", q).forEach((t) => t.onchange = () => { a.cookAt[t.dataset.t] = t.value; save(); });
