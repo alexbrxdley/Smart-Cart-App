@@ -1,7 +1,7 @@
 // A barcode's food, from every place that knows it: products in the app, ones you've looked up before, Open Food Facts
 // (3M+ foods, asked at two addresses in case one is down), then USDA's Branded Foods (the label makers send USDA).
 import { BRANDS } from "./core.js";
-import { offProduct, fromItem, getJSON } from "./food.js";
+import { offProduct, fromItem, fromOFFProduct, getJSON } from "./food.js";
 import { S } from "./core.js";
 
 const KEY = "sc.codes";
@@ -35,11 +35,13 @@ async function usdaProduct(code) {
   const b0 = bare(code), c = new AbortController(), t = setTimeout(() => c.abort(), 7000);
   try {
     // (USDA files the same barcode with 12, 13 or 14 digits)
-    const f = (await usdaFoods([...new Set([b0.padStart(12, "0"), b0.padStart(13, "0"), b0.padStart(14, "0")])].join(" "), c.signal)).find((x) => bare(x.gtinUpc || "") === b0); if (!f) return null;
-    const lab = {}; for (const k of Object.values(USDA)) lab[k] = null; for (const n of f.foodNutrients || []) { const k = USDA[n.nutrientNumber]; if (k && lab[k] == null) lab[k] = n.value; }
-    const g = +f.servingSize || 100, ml = /ml|mlt/i.test(f.servingSizeUnit || "");
-    return { kind: "off", id: "o:" + code, code, name: nice(f.description), brand: nice(f.brandName || f.brandOwner), cat: "packaged food", lab, servingG: g, servingText: f.householdServingFullText ? f.householdServingFullText.toLowerCase() : g + (ml ? " ml" : " g"), ingredients: f.ingredients ? nice(f.ingredients) : "", allergens: allergensIn(f.ingredients), noAllergenInfo: !f.ingredients, additives: [], labels: [], cats: [], src: "Label: USDA FoodData Central #" + f.fdcId };
+    const f = (await usdaFoods([...new Set([b0.padStart(12, "0"), b0.padStart(13, "0"), b0.padStart(14, "0")])].join(" "), c.signal)).find((x) => bare(x.gtinUpc || "") === b0); return f ? fromUSDALabel(f, code) : null;
   } finally { clearTimeout(t); }
+}
+function fromUSDALabel(f, code) {
+  const lab = {}; for (const k of Object.values(USDA)) lab[k] = null; for (const n of f.foodNutrients || []) { const k = USDA[n.nutrientNumber]; if (k && lab[k] == null) lab[k] = n.value; }
+  const g = +f.servingSize || 100, ml = /ml|mlt/i.test(f.servingSizeUnit || "");
+  return { kind: "off", id: "o:" + code, code, name: nice(f.description), brand: nice(f.brandName || f.brandOwner), cat: "packaged food", lab, servingG: g, servingText: f.householdServingFullText ? f.householdServingFullText.toLowerCase() : g + (ml ? " ml" : " g"), ingredients: f.ingredients ? nice(f.ingredients) : "", allergens: allergensIn(f.ingredients), noAllergenInfo: !f.ingredients, additives: [], labels: [], cats: [], src: "Label: USDA FoodData Central #" + f.fdcId };
 }
 
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -49,11 +51,19 @@ async function atOFF(fs) { let down = 0; for (const c of fs) { try { const p = a
 export async function findBarcode(code) {
   const fs = forms(code), b = BRANDS.find((x) => x.code && fs.some((c) => bare(c) === bare(x.code))); if (b) return { food: fromItem(b) };
   for (const c of fs) { const m = mem()[bare(c)] || mem()[c]; if (m) return { food: m }; }
-  const us = usdaProduct(fs[0]).catch(() => null); let r;
-  for (const wait of [0, 900, 2200]) { if (wait) await nap(wait); r = await atOFF(fs); if (!r.down || navigator.onLine === false) break; }
-  if (r.food) { keep(r.code, r.food); return { food: r.food }; }
-  const u = await us; if (u && u.name) { keep(fs[0], u); return { food: u }; }
-  return { none: true, down: !!r.down, offline: navigator.onLine === false };
+  // Smart Cart's own server is asked first (it asks every food database, and remembers); this phone asks them itself as well,
+  // a moment later, in case the server can't be reached. Whoever has the food first wins.
+  let heard = 0; const why = [];
+  const mine = async () => { const r = await getJSON(S.server.replace(/\/$/, "") + "/food/" + fs[0], AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined), j = r.j; if (!j || r.status !== 200 || j.error) throw new Error("server"); if (!j.down) heard++; if (j.off) return fromOFFProduct(j.off); if (j.usda) return fromUSDALabel(j.usda, fs[0]); return null; };
+  const self = async () => { await nap(1200); if (won) return null; const r = await atOFF(fs); if (!r.down) heard++; return r.food || (won ? null : await usdaProduct(fs[0]).catch(() => null)); };
+  let won = null;
+  for (const wait of [0, 900, 2200]) {
+    if (wait) await nap(wait);
+    won = await new Promise((done) => { let left = 2; const end = (f) => { if (f && f.name && f.name !== "Unnamed product") done(f); else if (!--left) done(null); }; (S.server ? mine() : Promise.reject()).then(end, (e) => { why[0] = String(e && e.message || "no server").slice(0, 40); end(null); }); self().then(end, (e) => { why[1] = String(e && e.message || "").slice(0, 40); end(null); }); });
+    if (won || heard || navigator.onLine === false) break;
+  }
+  if (won) { keep(fs[0], won); return { food: won }; }
+  return { none: true, down: !heard, why: why.filter(Boolean).join(" / "), offline: navigator.onLine === false };
 }
 // a food you read off its label yourself: kept on this phone under its barcode, so the next scan knows it
 export function keepFood(code, x) {
