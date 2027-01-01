@@ -56,10 +56,27 @@ export async function lookup(code, box) {
       $("#qrcopy", res).onclick = () => import("../feel.js").then((F) => F.copy($("#qrcopy", res), code)); return; }
     const { findBarcode } = await import("../barcode.js"), r = await findBarcode(code);
     if (r.food) { res.innerHTML = ""; openFood(r.food); return; }
-    res.innerHTML = r.none ? `<div class="card"><b>Not found</b><p class="small muted">Barcode ${esc(code)} isn't in Open Food Facts or USDA's label database yet. Search its name instead: a near match has almost the same label.</p><button class="btn sm" id="byname">${icon("search", 16)} Search by name</button></div>`
-      : `<div class="card"><b>Couldn't reach the food database</b><p class="small muted">${r.error === "offline" ? "Check your connection, then try again." : "It's busy right now. Try again in a moment."}</p><button class="btn sm" id="again">Try again</button></div>`;
-    const bn = $("#byname", res), ag = $("#again", res); if (bn) bn.onclick = () => { const q = $("#fsq", box); if (q) q.focus(); }; if (ag) ag.onclick = () => lookup(code, box);
-  } catch (e) { res.innerHTML = `<p class="bad center">Couldn't look that up. Try again.</p>`; }
+    if (r.offline) { res.innerHTML = `<div class="card"><b>You're offline</b><p class="small muted">We'll look up ${esc(code)} as soon as you're back online.</p></div>`; window.addEventListener("online", () => { if (res.isConnected) lookup(code, box); }, { once: true }); return; }
+    // nobody has listed it: read its label (the camera does the typing), type it, or search its name. Never a dead end
+    res.innerHTML = `<div class="card"><b>${r.down ? "Add this food" : "This one is new to us"}</b><p class="small muted">${r.down ? `We couldn't get the label for ${esc(code)} just now.` : `Barcode ${esc(code)} isn't in the food databases yet.`} Add it once from its Nutrition Facts label and your phone knows it from then on.</p>
+      ${aiOn() ? `<div class="newf"><label class="btn file">${icon("camera", 18)} Read its label<input type="file" id="lph" accept="image/*" capture="environment" hidden></label>` : `<div class="newf">`}<button class="btn ghost" id="ltype">Type it in</button></div><button class="link small center-b" id="byname">Or search by name</button></div>`;
+    res.scrollIntoView({ block: "center", behavior: "smooth" });
+    $("#byname", res).onclick = () => { const q = $("#fsq", box); if (q) { q.scrollIntoView({ block: "center" }); q.focus(); } };
+    $("#ltype", res).onclick = () => labelForm(code, {}, res);
+    const lp = $("#lph", res); if (lp) lp.onchange = async () => { const f = lp.files[0]; if (!f) return; const t = lp.closest("label"), was = t.innerHTML; t.firstChild && (t.innerHTML = "Reading the label…");
+      let x = {}; try { x = await (await import("../ai.js")).vision("label", f, 1400); } catch (e) { toast("Couldn't read that photo. Check the numbers below"); } if (t.isConnected) t.innerHTML = was; labelForm(code, x || {}, res); };
+  } catch (e) { console.warn(e); res.innerHTML = ""; labelForm(code, {}, res); }
+}
+// the label's numbers, to check or type: then it's a food like any other
+function labelForm(code, x, res) {
+  const F = [["kcal", "Calories", ""], ["pro", "Protein", "g"], ["carb", "Total carbs", "g"], ["fat", "Total fat", "g"], ["sat", "Saturated fat", "g"], ["fib", "Fiber", "g"], ["sug", "Total sugars", "g"], ["na", "Sodium", "mg"]], v = (k) => x[k] == null || x[k] === "" ? "" : esc(String(x[k]));
+  sheet(`<h2>${x.kcal != null ? "Check the label" : "Add this food"}</h2><p class="small muted">${x.kcal != null ? "This is what the photo says. Fix anything that's off." : "Copy these from the Nutrition Facts label, for one serving."}</p>
+    <label>Name<input id="lf-name" maxlength="80" value="${v("name")}" placeholder="e.g. Peanut butter pretzels"></label><label>Brand (optional)<input id="lf-brand" maxlength="60" value="${v("brand")}"></label>
+    <div class="lfg"><label>Serving size<input id="lf-serving" maxlength="40" value="${v("serving")}" placeholder="e.g. 11 pieces"></label><label>Serving in grams<input id="lf-servingG" inputmode="decimal" value="${+x.servingG > 0 ? v("servingG") : ""}" placeholder="e.g. 30"></label>
+    ${F.map(([k, l, u]) => `<label>${l}${u ? ` (${u})` : ""}<input id="lf-${k}" inputmode="decimal" value="${v(k)}"></label>`).join("")}</div><button class="btn big" id="lf-go">${icon("check", 18)} Save this food</button>`, (sh, close) => {
+    $("#lf-go", sh).onclick = async () => { const o = Object.assign({}, x); for (const k of ["name", "brand", "serving"]) o[k] = $("#lf-" + k, sh).value.trim(); for (const k of ["servingG"].concat(F.map((f) => f[0]))) o[k] = $("#lf-" + k, sh).value.replace(",", ".").replace(/[^\d.]/g, "");
+      if (!o.name) { $("#lf-name", sh).focus(); return toast("Give it a name"); } if (o.kcal === "") { $("#lf-kcal", sh).focus(); return toast("Add its calories"); }
+      const f = (await import("../barcode.js")).keepFood(code, o); close(); if (res) res.innerHTML = ""; openFood(f); }; });
 }
 
 // ---------------------------------------------------------------- fridge & pantry photo

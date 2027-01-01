@@ -723,3 +723,7 @@ a.setrow { color: inherit; text-decoration: none; }
 @media (min-width: 700px) {
   body, .tabs, .sheet, .cookmode { max-width: 720px; }
 }
+
+/* a food added from its label (js/screens/scan.js) */
+.lfg { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } .lfg label { min-width: 0; } .lfg input { width: 100%; }
+.newf { display: flex; gap: 10px; margin: 12px 0 10px; } .newf .btn { flex: 1; flex-direction: row; justify-content: center; margin: 0; min-width: 0; font-size: 14.5px; padding-left: 8px; padding-right: 8px; white-space: nowrap; }

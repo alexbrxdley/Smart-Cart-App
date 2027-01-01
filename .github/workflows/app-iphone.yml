@@ -13,7 +13,7 @@ on:
       devices:
         description: "Which devices this version is for"
         type: choice
-        default: "iPhone"
+        default: "iPhone + Apple Watch"
         options: ["iPhone", "iPhone + Apple Watch", "iPhone + iPad", "iPhone + iPad + Apple Watch"]
 
 permissions:
@@ -50,12 +50,15 @@ jobs:
           npm install --no-audit --no-fund && npm run www
           DEV="${{ inputs.devices }}"; PAD=""; WATCH=""; case "$DEV" in *iPad*) PAD="--ipad";; esac; case "$DEV" in *Watch*) WATCH="--watch";; esac
           project() { rm -rf ios build && npx cap add ios && node tools/native_setup.mjs ios $1 $PAD $WATCH && ruby tools/ios_widgets.rb $2 && if [ -n "$WATCH" ]; then ruby tools/ios_watch.rb; fi; }
+          # (the watch part needs the watch's own tools in Xcode; most of GitHub's Macs have them)
+          if [ -n "$WATCH" ] && ! xcodebuild -showsdks | grep -q watchos; then sudo xcodebuild -downloadPlatform watchOS || true; fi
           archive() { xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination "generic/platform=iOS" -archivePath build/App.xcarchive archive CODE_SIGNING_ALLOWED=NO > build.log 2>&1; }
-          problems() { grep -E "error:|\*\* ARCHIVE" build.log | sort -u | head -30; }
+          problems() { grep -E "error:|\*\* ARCHIVE" build.log | sort -u | head -30 || true; }
           project "" "" || exit 1
           if ! archive; then
-            problems; if [ -z "$WATCH" ]; then exit 1; fi
-            echo "::error::The Apple Watch app didn't build, so nothing was sent. Send the lines above to Claude. To send the iPhone app now, run this again and choose iPhone."; exit 1
+            problems; problems | head -8 | sed 's/^/::warning::/'; if [ -z "$WATCH" ]; then exit 1; fi
+            echo "::warning::The Apple Watch app didn't build, so this version goes out for the iPhone without it. Tell Claude: the reasons are in the warnings on this page."
+            WATCH=""; project "" "" && { archive || { problems; exit 1; }; }
           fi
           APP=build/App.xcarchive/Products/Applications/App.app
           if [ -n "$WATCH" ]; then
@@ -78,11 +81,21 @@ jobs:
           <key>manageAppVersionAndBuildNumber</key><false/><key>uploadSymbols</key><true/>
           </dict></plist>
           X
-          if xcodebuild -exportArchive -archivePath build/App.xcarchive -exportPath build/out -exportOptionsPlist build/export.plist -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/k/key.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" > export.log 2>&1; then
-            echo "Sent. Look in App Store Connect > your app > TestFlight in about fifteen minutes (build $BUILD_NUMBER)."
+          send() { rm -rf build/out; xcodebuild -exportArchive -archivePath build/App.xcarchive -exportPath build/out -exportOptionsPlist build/export.plist -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/k/key.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" > export.log 2>&1; }
+          why() { grep -iE "error|failed|not found|permission" export.log | sort -u | head -30 || true; }
+          OK=""; if send; then OK=1; fi
+          W=build/App.xcarchive/Products/Applications/App.app/Watch
+          if [ -z "$OK" ] && [ -d "$W" ]; then
+            # (Apple didn't take it with the watch app in it: the iPhone app goes by itself, and the reasons are shown on this page)
+            why; why | head -6 | sed 's/^/::warning::/'; echo "::warning::Apple didn't take the Apple Watch app, so this version goes out for the iPhone without it. Tell Claude: the reasons are in the warnings on this page."
+            rm -rf "$W"; if send; then OK=1; fi
+          fi
+          if [ -n "$OK" ]; then
+            if [ -d "$W" ]; then echo "::notice::Sent, with the Apple Watch app."; else echo "::notice::Sent, for the iPhone only."; fi
+            echo "Look in App Store Connect > your app > TestFlight in about fifteen minutes (build $BUILD_NUMBER)."
           else
-            grep -iE "error|failed|not found|permission" export.log | sort -u | head -30
+            why; why | head -6 | sed 's/^/::error::/'
             echo "::error::Apple didn't take it. Usual reasons: the app isn't made in App Store Connect yet, the key isn't Admin, or an agreement is waiting at developer.apple.com/account."
             exit 1
           fi
