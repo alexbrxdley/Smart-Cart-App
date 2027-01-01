@@ -1,7 +1,7 @@
 // A barcode's food, from every place that knows it: products in the app, ones you've looked up before, Open Food Facts
 // (3M+ foods, asked at two addresses in case one is down), then USDA's Branded Foods (the label makers send USDA).
 import { BRANDS } from "./core.js";
-import { offProduct, fromItem } from "./food.js";
+import { offProduct, fromItem, getJSON } from "./food.js";
 import { S } from "./core.js";
 
 const KEY = "sc.codes";
@@ -26,8 +26,8 @@ const allergensIn = (t) => ALLERGEN.filter(([r]) => r.test(t || "")).map((x) => 
 async function usdaProduct(code) {
   const q = code.padStart(14, "0"), c = new AbortController(), t = setTimeout(() => c.abort(), 9000);
   try {
-    const r = await fetch("https://api.nal.usda.gov/fdc/v1/foods/search?api_key=DEMO_KEY&dataType=Branded&pageSize=5&query=" + q, { signal: c.signal }); if (!r.ok) throw new Error("usda " + r.status);
-    const f = ((await r.json()).foods || []).find((x) => bare(x.gtinUpc || "") === bare(code)); if (!f) return null;
+    const r = await getJSON("https://api.nal.usda.gov/fdc/v1/foods/search?api_key=DEMO_KEY&dataType=Branded&pageSize=5&query=" + q, c.signal);
+    const f = (r.j.foods || []).find((x) => bare(x.gtinUpc || "") === bare(code)); if (!f) return null;
     const lab = {}; for (const k of Object.values(USDA)) lab[k] = null; for (const n of f.foodNutrients || []) { const k = USDA[n.nutrientNumber]; if (k && lab[k] == null) lab[k] = n.value; }
     const g = +f.servingSize || 100, ml = /ml|mlt/i.test(f.servingSizeUnit || "");
     return { kind: "off", id: "o:" + code, code, name: nice(f.description), brand: nice(f.brandName || f.brandOwner), cat: "packaged food", lab, servingG: g, servingText: f.householdServingFullText ? f.householdServingFullText.toLowerCase() : g + (ml ? " ml" : " g"), ingredients: f.ingredients ? nice(f.ingredients) : "", allergens: allergensIn(f.ingredients), noAllergenInfo: !f.ingredients, additives: [], labels: [], cats: [], src: "Label: USDA FoodData Central #" + f.fdcId };

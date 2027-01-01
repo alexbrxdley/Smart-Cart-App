@@ -58,3 +58,4 @@ body:has(.sticky-cta) .toasts { bottom: calc(168px + var(--safe-b)); }
 /* your family's faces: a stack that fans out when you touch it */
 .faces { display: inline-flex; } .faces .avatar { width: 34px; height: 34px; font-size: 14px; border: 2px solid var(--bg); margin-left: -12px; transition: margin .26s cubic-bezier(.2,.8,.2,1); } .faces .avatar:first-child { margin-left: 0; } .faces:hover .avatar, .faces:focus .avatar, .faces.open .avatar { margin-left: 4px; }
 @media (prefers-reduced-motion: reduce) { .tickd path, .li.just .chk svg path, .popped svg, .popped::after, .sheet.grow, .nope { animation-duration: .01s; } }
+@media (min-width: 700px) { .plus { right: calc(50vw - 344px); } }   /* (iPad: at the edge of the wider column) */

@@ -1,5 +1,7 @@
 // Progress: what you ate against your targets, your weight against your goal, body tests that use the phone's own sensors,
 // and imports (Apple Health export, GPX runs). Tests are estimates for curiosity and trends, not medical readings.
+import { workouts, removeWorkout, hasWatch, status as watchStatus } from "../watch.js";
+import { isNative } from "../native.js";
 import { S, save, $, $$, esc, toast, sheet, ring, bar, dayTotals, myTargets, today, RECIPES, logRecipe, recipeInfo, latestWeight, weightTrend, goalETA, GOALS, planSentence } from "../core.js";
 import { logSheet } from "../food.js";
 import { icon } from "../icons.js";
@@ -338,15 +340,18 @@ async function steadiness(redraw) {
 // ---------------------------------------------------------------- connect: watch, Apple Health, runs
 function sync(box, redraw) {
   const im = S.health.imported;
-  box.innerHTML = `<section class="card"><div class="card-h"><b class="row-i">${icon("activity", 18)} Smartwatch</b><span class="pill">with the app</span></div><p class="small">Apple Watch and Wear OS tracking (heart rate, steps, workouts) comes with the App Store / Google Play version, which can talk to the watch directly.</p></section>
+  const native = isNative(), L = workouts().slice().reverse(), wkMin = L.filter((w) => w.at > Date.now() - 7 * 864e5).reduce((a, w) => a + w.sec / 60, 0);
+  box.innerHTML = `${hasWatch() ? `<section class="card"><div class="card-h"><b class="row-i">${icon("activity", 18)} Apple Watch</b><span class="pill" id="wst">checking</span></div><p class="small" id="wtx">Track workouts with heart rate, tick off your daily list and see what's left today from your wrist.</p></section>` : native ? "" : `<section class="card"><div class="card-h"><b class="row-i">${icon("activity", 18)} Smartwatch</b><span class="pill">with the app</span></div><p class="small">Apple Watch tracking (workouts, heart rate and your daily list) comes with the iPhone app.</p></section>`}
+    ${hasWatch() || L.length ? `<section class="card"><div class="card-h"><b class="row-i">${icon("dumbbell", 18)} Workouts</b><span class="small muted">${Math.round(wkMin)} min in 7 days</span></div>${L.length ? L.slice(0, 12).map((w) => `<div class="wko"><span><b>${esc(w.name)}</b><em>${new Date(w.at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · ${Math.round(w.sec / 60)} min · ${w.kcal} cal${w.hr ? ` · ${w.hr} bpm` : ""}${w.m > 50 ? ` · ${(w.m / 1609.344).toFixed(2)} mi` : ""}</em></span><button class="round sm" data-wx="${esc(w.id)}" aria-label="Remove">${icon("x", 14)}</button></div>`).join("") : `<p class="small muted">Workouts you finish on the watch show up here. They stay on this phone.</p>`}</section>` : ""}
     <section class="card"><div class="card-h"><b class="row-i">${icon("heart-pulse", 18)} Apple Health</b></div><p class="small">On your iPhone: Health app → your picture → <b>Export All Health Data</b>. Open the zip in Files (tap it to unzip), then pick <b>export.xml</b> here.</p>
       <label class="btn ghost file">Choose export.xml<input type="file" id="ah" accept=".xml,text/xml"></label><p class="small muted" id="ahs"></p></section>
     <section class="card"><div class="card-h"><b class="row-i">${icon("footprints", 18)} Runs (Nike Run Club, Strava, Garmin)</b></div><p class="small">Pick a <b>.gpx</b> run file (export it from Strava or Garmin, or from Nike Run Club through a sync app).</p>
       <label class="btn ghost file">Choose a .gpx file<input type="file" id="gpx" accept=".gpx,application/gpx+xml"></label></section>
     ${im ? `<section class="card"><div class="card-h"><b>Imported</b><span class="small muted">${new Date(im.at).toLocaleDateString()}</span></div>
       <div class="stat-grid">${im.steps != null ? `<div><b>${Math.round(im.steps).toLocaleString()}</b><span>avg steps/day (30 d)</span></div>` : ""}${im.weight != null ? `<div><b>${im.weight.toFixed(1)} lb</b><span>latest weight</span></div>` : ""}${im.rhr != null ? `<div><b>${Math.round(im.rhr)} bpm</b><span>resting heart rate</span></div>` : ""}${im.active != null ? `<div><b>${Math.round(im.active)}</b><span>active kcal/day (30 d)</span></div>` : ""}</div>
-      ${(im.runs || []).length ? `<h3>Runs</h3>${im.runs.slice(-5).reverse().map((r) => `<div class="ln"><span>${new Date(r.at).toLocaleDateString()}</span><span><b>${r.mi.toFixed(2)} mi</b> · ${Math.round(r.min)} min · ${r.pace}</span></div>`).join("")}` : ""}</section>` : ""}
-    <section class="card"><div class="card-h"><b class="row-i">${icon("dumbbell", 18)} Workouts</b><span class="pill">later</span></div><p class="small">A training and running extension (like Nike Training Club and Nike Run Club) is planned after the food side.</p></section>`;
+      ${(im.runs || []).length ? `<h3>Runs</h3>${im.runs.slice(-5).reverse().map((r) => `<div class="ln"><span>${new Date(r.at).toLocaleDateString()}</span><span><b>${r.mi.toFixed(2)} mi</b> · ${Math.round(r.min)} min · ${r.pace}</span></div>`).join("")}` : ""}</section>` : ""}`;
+  $$("[data-wx]", box).forEach((b) => b.onclick = () => { removeWorkout(b.dataset.wx); redraw(); });
+  if (hasWatch()) watchStatus().then((w) => { const p = $("#wst", box); if (!p) return; p.textContent = !w || !w.paired ? "no watch" : w.installed ? "connected" : "not installed"; if (w && w.paired && !w.installed) $("#wtx", box).textContent = "To add it: on your iPhone, open the Watch app, scroll down to Smart Cart and tap Install."; });
   $("#ah", box).onchange = (e) => e.target.files[0] && importHealth(e.target.files[0], $("#ahs", box), redraw);
   $("#gpx", box).onchange = (e) => e.target.files[0] && importGPX(e.target.files[0], redraw);
 }

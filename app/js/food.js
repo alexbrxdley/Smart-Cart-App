@@ -29,12 +29,20 @@ export async function offSearch(q, n = 12) {
   const r = await fetch("https://search.openfoodfacts.org/search?q=" + encodeURIComponent(q + ' countries:"en:united-states"') + "&page_size=" + n + "&sort_by=-unique_scans_n&fields=code,product_name,brands,image_front_small_url,nutriscore_grade,unique_scans_n").then((x) => x.json());
   return (r.hits || []).filter((h) => h.product_name).map((h) => ({ kind: "offhit", code: h.code, name: h.product_name, brand: [].concat(h.brands || [])[0] || "", img: h.image_front_small_url, ns: h.nutriscore_grade }));
 }
+// (inside the phone apps, a request the app's web view can't make is made by the phone itself)
+export async function getJSON(url, signal) {
+  try { const r = await fetch(url, { signal }); if (r.ok || r.status === 404) return { status: r.status, j: await r.json() }; throw new Error("status " + r.status); }
+  catch (e) {
+    const C = window.Capacitor, H = C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.CapacitorHttp; if (!H) throw e;
+    const r = await H.get({ url, connectTimeout: 7000, readTimeout: 7000, headers: { Accept: "application/json" } }); if (r.status >= 500 || r.status === 429) throw e; return { status: r.status, j: typeof r.data === "string" ? JSON.parse(r.data) : r.data };
+  }
+}
 export async function offProduct(code) {
   const F = "code,product_name,brands,quantity,product_quantity,product_quantity_unit,serving_size,serving_quantity,nutriments,allergens_tags,nutriscore_grade,nova_group,image_front_small_url,ingredients_text_en,ingredients_text,labels_tags,additives_tags,categories_tags,nutrition_data_per";
   // two addresses for the same data, and never more than 7 seconds each: a slow or busy one doesn't leave you waiting
   let err = null;
   for (const host of ["world", "us"]) { const c = new AbortController(), t = setTimeout(() => c.abort(), 7000);
-    try { const x = await fetch("https://" + host + ".openfoodfacts.org/api/v2/product/" + encodeURIComponent(code) + ".json?fields=" + F, { signal: c.signal }); const r = await x.json(); clearTimeout(t); if (r && r.status === 1) return fromOFFProduct(r.product); if (r && r.status === 0) return null; err = new Error("status " + x.status); }
+    try { const x = await getJSON("https://" + host + ".openfoodfacts.org/api/v2/product/" + encodeURIComponent(code) + ".json?fields=" + F, c.signal), r = x.j; clearTimeout(t); if (r && r.status === 1) return fromOFFProduct(r.product); if (r && r.status === 0) return null; err = new Error("status " + x.status); }
     catch (e) { clearTimeout(t); err = e; } }
   throw err;
 }

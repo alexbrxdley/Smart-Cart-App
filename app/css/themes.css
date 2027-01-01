@@ -84,3 +84,8 @@ html:is(.t-dark, .t-spatial) .sticky-cta, html:is(.t-dark, .t-spatial) .cmpbar {
 html:is(.t-dark, .t-spatial) .k3d-count { background: rgba(20,22,21,.85); color: var(--green-d); }
 html:is(.t-dark, .t-spatial) .mic { color: #D9A98A; }
 html.t-dark .cookmode { background: #101211 !important; } html.t-spatial .cookmode { background: #0D0F0E !important; }
+
+/* tonight's ideas: each card is filled, so the one in front covers the words of the ones behind it */
+html.t-dark .dcard, html.t-spatial .dcard { --card: linear-gradient(180deg, #353b37, #232825); border-color: rgba(255,255,255,.16); box-shadow: 0 16px 34px rgba(0,0,0,.55); }
+html.t-spatial .dcard { --card: linear-gradient(180deg, #2c3a31, #18211b); }
+html.t-dark .dp > .dp-c::after, html.t-spatial .dp > .dp-c::after { background: #000; }

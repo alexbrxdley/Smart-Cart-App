@@ -690,7 +690,7 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
 .tonight { overflow: hidden; }
 .dp { position: relative; perspective: 1200px; touch-action: pan-y; user-select: none; -webkit-user-select: none; margin: 4px -16px 0; }
 .dp > .dp-c { position: absolute; left: 50%; top: 6px; transition: transform .5s cubic-bezier(.2,.8,.2,1); cursor: pointer; } .dp > .dp-c::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--bg); opacity: var(--dim, 0); transition: opacity .4s; pointer-events: none; }
-.dcard { width: 218px; padding: 0 0 13px; border-radius: 20px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); text-align: left; overflow: hidden; box-shadow: 0 14px 30px rgba(20,50,30,.16); }
+.dcard { --card: #fff; width: 218px; padding: 0 0 13px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-align: left; overflow: hidden; box-shadow: 0 14px 30px rgba(20,50,30,.16); }
 .dcard > img, .dcard > .rp, .dcard > svg, .dcard > :first-child { display: block; width: 100%; height: 150px; object-fit: cover; border-radius: 0; margin: 0; } .dcard b { display: block; padding: 11px 13px 0; font-size: 15.5px; line-height: 1.2; } .dcard em { display: block; padding: 5px 13px 0; font-style: normal; font-size: 12.5px; color: var(--muted); }
 .dp-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 4px; color: var(--muted); font-size: 13px; font-weight: 600; } .dp-nav[hidden] { display: none; } .dp-n { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
 .dp-a { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--green-d); display: grid; place-items: center; } .dp-a:disabled { opacity: .35; } .dp-a svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -715,3 +715,11 @@ a.setrow { color: inherit; text-decoration: none; }
 .hbtns { margin-top: 12px; align-items: center; } .hnote { border-left: 3px solid var(--green); padding-left: 10px; }
 .meal .hp { display: grid; place-items: center; color: var(--green); } .meal.in { opacity: .55; }
 .hedit { display: flex; align-items: center; gap: 8px; padding: 8px 0; } .hedit input { flex: 1; min-width: 0; margin: 0; } .hedit [data-up] svg { transform: rotate(-90deg); } .hedit [disabled] { opacity: .3; }
+
+/* workouts from the watch (js/watch.js, Progress > Connect) */
+.wko { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; } .wko:last-child { border: 0; } .wko span:first-child { flex: 1; } .wko b { display: block; } .wko em { font-style: normal; color: var(--muted); font-size: 12.5px; }
+
+/* iPad: the same app on a wider column, so nothing is stretched and nothing is tiny */
+@media (min-width: 700px) {
+  body, .tabs, .sheet, .cookmode { max-width: 720px; }
+}

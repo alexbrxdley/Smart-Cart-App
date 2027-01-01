@@ -1,5 +1,5 @@
 # Smart Cart for iPhone: GitHub builds it on one of its own Macs and sends it to App Store Connect (TestFlight). No Mac needed.
-# To run it: Actions > iPhone app > Run workflow. Ten minutes or so later it's in App Store Connect > TestFlight.
+# To run it: Actions > iPhone app > Run workflow, and choose the devices. Ten minutes or so later it's in App Store Connect > TestFlight.
 #
 # Repository secrets (Settings > Secrets and variables > Actions):
 #   APPLE_TEAM_ID   developer.apple.com > Account > Membership details > Team ID
@@ -9,6 +9,12 @@ name: iPhone app
 
 on:
   workflow_dispatch:
+    inputs:
+      devices:
+        description: "Which devices this version is for"
+        type: choice
+        default: "iPhone"
+        options: ["iPhone", "iPhone + Apple Watch", "iPhone + iPad", "iPhone + iPad + Apple Watch"]
 
 permissions:
   contents: read
@@ -42,12 +48,20 @@ jobs:
       - name: Build
         run: |
           npm install --no-audit --no-fund && npm run www
-          project() { rm -rf ios build && npx cap add ios && node tools/native_setup.mjs ios $1 && ruby tools/ios_widgets.rb $2; }
+          DEV="${{ inputs.devices }}"; PAD=""; WATCH=""; case "$DEV" in *iPad*) PAD="--ipad";; esac; case "$DEV" in *Watch*) WATCH="--watch";; esac
+          project() { rm -rf ios build && npx cap add ios && node tools/native_setup.mjs ios $1 $PAD $WATCH && ruby tools/ios_widgets.rb $2 && if [ -n "$WATCH" ]; then ruby tools/ios_watch.rb; fi; }
           archive() { xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination "generic/platform=iOS" -archivePath build/App.xcarchive archive CODE_SIGNING_ALLOWED=NO > build.log 2>&1; }
           problems() { grep -E "error:|\*\* ARCHIVE" build.log | sort -u | head -30; }
           project "" "" || exit 1
-          archive || { problems; exit 1; }
+          if ! archive; then
+            problems; if [ -z "$WATCH" ]; then exit 1; fi
+            echo "::error::The Apple Watch app didn't build, so nothing was sent. Send the lines above to Claude. To send the iPhone app now, run this again and choose iPhone."; exit 1
+          fi
           APP=build/App.xcarchive/Products/Applications/App.app
+          if [ -n "$WATCH" ]; then
+            # (Apple Health on the watch is written in here; Apple's own signature goes on in the next step)
+            codesign -f -s - --entitlements native/ios/Watch/App/Watch.entitlements --generate-entitlement-der "$APP"/Watch/*.app
+          fi
           if [ -f build/App.entitlements ]; then
             # (what the app may use, like notifications, is written in here; Apple's own signature goes on in the next step)
             find "$APP/Frameworks" "$APP/PlugIns" -maxdepth 1 \( -name "*.framework" -o -name "*.dylib" -o -name "*.appex" \) -exec codesign -f -s - {} \; 2>/dev/null || true

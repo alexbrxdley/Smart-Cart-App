@@ -45,7 +45,7 @@ export function save() {
   if (onSave) onSave();
   if (typeof window !== "undefined") window.dispatchEvent(new Event("cc-saved"));   // widgets and other listeners follow every change
 }
-export function reset() { S = fresh(); save(); }
+export function reset() { S = fresh(); try { localStorage.removeItem("sc.workouts"); } catch (e) {} save(); }
 
 // ---------------------------------------------------------------- items: the catalog, brand-name products, custom
 // nutrition: n = the label's keys per 100 g (USDA / Open Food Facts); old short keys kept for the food log

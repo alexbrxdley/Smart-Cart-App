@@ -60,6 +60,9 @@ import("./notify.js").then((N) => { const go2 = () => N.sync().catch(() => {}); 
 if (!window.Capacitor && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) navigator.serviceWorker.register("sw.js").then(async (reg) => {
   try { if ("periodicSync" in reg) await reg.periodicSync.register("cc-reminders", { minInterval: 3 * 3600e3 }); } catch (e) {} }).catch(() => {});
 
+// Apple Watch: what it ticked and tracked, and what it shows (only in the iPhone app with the watch app: js/watch.js)
+import("./watch.js").then((W) => W.start(() => { const t = location.hash.slice(1).split("?")[0] || "today"; if (!S.account || S.signedOut || document.querySelector(".sheet") || !["today", "shop", "progress"].includes(t)) return; const y = scrollY; go(t); scrollTo(0, y); })).catch(() => {});
+
 // offline: say so, and keep working from what's saved on the phone
 const net = () => document.body.classList.toggle("offline", !navigator.onLine);
 window.addEventListener("online", net); window.addEventListener("offline", net); net();
