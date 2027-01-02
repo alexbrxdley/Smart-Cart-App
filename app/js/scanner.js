@@ -33,12 +33,11 @@ const SHARP = Object.assign({}, { formats: ["EAN13", "EAN8", "UPCA", "UPCE", "QR
 // UPC/EAN check digit (a second guard against misreads)
 export function checkDigitOK(c) { if (!/^\d{8}$|^\d{12,13}$/.test(c)) return true; const d = c.padStart(13, "0").split("").map(Number); const sum = d.slice(0, 12).reduce((t, v, i) => t + v * (i % 2 ? 3 : 1), 0); return (10 - sum % 10) % 10 === d[12]; }
 const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
-// The iPhone app reads barcodes with the iPhone's own camera and Apple's own barcode reader (full screen, with its own focus,
-// zoom and light), not with the camera inside a web page. -> { code, fmt } | { cancelled } | { blocked } | null: not there, or it
-// didn't work, and the reader below takes over
+// The iPhone's own full-screen barcode camera. Only the spare now: the camera opens inside the Scan window (below), and this is used
+// if that one can't start. -> { code, fmt } | { cancelled } | { blocked } | null: not there, or it didn't work
+export const nativeReady = () => { const C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform() && C.getPlatform() === "ios" && !(C.isPluginAvailable && !C.isPluginAvailable("CapacitorBarcodeScanner")) && C.Plugins && C.Plugins.CapacitorBarcodeScanner); };
 export async function nativeScan() {
-  const C = window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform() || C.getPlatform() !== "ios") return null;
-  if (C.isPluginAvailable && !C.isPluginAvailable("CapacitorBarcodeScanner")) return null; const P = C.Plugins && C.Plugins.CapacitorBarcodeScanner; if (!P) return null;
+  if (!nativeReady()) return null; const P = window.Capacitor.Plugins.CapacitorBarcodeScanner;
   try {
     const r = await P.scanBarcode({ hint: 17, scanInstructions: "Point at the barcode", scanButton: false, scanText: "", cameraDirection: 1, scanOrientation: 1, vibrateOnScan: true });
     const t = String((r && r.ScanResult) || "").trim(); return t ? { code: t, fmt: normFmt(["qr", "", "", "code39", "", "code128", "datamatrix", "", "itf", "ean13", "ean8", "pdf417", "", "", "upca", "upce"][r.format] || "", t) } : null;
@@ -54,6 +53,11 @@ export async function startScanner(box, onCode, { onStatus = () => {} } = {}) {
   try { stream = await ask({ facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }); }
   catch (e) { if (e && e.name === "NotAllowedError") { onStatus("blocked"); return { stop, torch: async () => false }; }
     try { stream = await ask({ facingMode: "environment" }); } catch (e2) { onStatus(e2 && e2.name === "NotAllowedError" ? "blocked" : "nocamera"); return { stop, torch: async () => false }; } }
+  // an iPhone with two or three back cameras: the one that switches lenses by itself focuses up close, as its Camera app does
+  // (the plain one can't get a small barcode sharp)
+  try { if (/iPhone|iPad/.test(navigator.userAgent)) { const all = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput"), best = all.find((d) => /back triple/i.test(d.label)) || all.find((d) => /back dual wide/i.test(d.label)), now = stream.getVideoTracks()[0];
+    if (best && now.getSettings().deviceId !== best.deviceId) { now.stop(); stream = await ask({ deviceId: { exact: best.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }).catch(() => ask({ facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } })); } } } catch (e) {}
+  if (stopped) { stream.getTracks().forEach((t) => t.stop()); return { stop, torch: async () => false }; }
   video.setAttribute("playsinline", ""); video.muted = true; video.srcObject = stream; await within(video.play(), 2500).catch(() => {});
   const track = stream.getVideoTracks()[0], caps = track.getCapabilities ? track.getCapabilities() : {};
   try { if ((caps.focusMode || []).includes("continuous")) await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch (e) {}
@@ -66,8 +70,10 @@ export async function startScanner(box, onCode, { onStatus = () => {} } = {}) {
   const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
   let turn = 0, busy = false;
   const grab = (center) => { const vw = video.videoWidth, vh = video.videoHeight;
-    // whole frame (scaled to 1280 on its long side), or the middle 50% at full resolution
-    const sw = center ? vw * 0.5 : vw, sh = center ? vh * 0.5 : vh, sx = (vw - sw) / 2, sy = (vh - sh) / 2, k = center ? 1 : Math.min(1, 1280 / Math.max(vw, vh));
+    // what's in the window (it shows the middle of the camera's picture, filled to its shape), or only what's in the rectangle with
+    // a little around it, at full resolution
+    const bw = box.clientWidth || vw, bh = box.clientHeight || vh, z = Math.max(bw / vw, bh / vh), fr = box.querySelector(".sc-frame"), fw = Math.min(bw, (fr ? fr.clientWidth : bw * 0.84) + 28), fh = Math.min(bh, (fr ? fr.clientHeight : bh * 0.44) + 36);
+    const sw = Math.min(vw, (center ? fw : bw) / z), sh = Math.min(vh, (center ? fh : bh) / z), sx = (vw - sw) / 2, sy = (vh - sh) / 2, k = Math.min(1, (center ? 1600 : 1280) / Math.max(sw, sh));
     cv.width = Math.round(sw * k); cv.height = Math.round(sh * k); cx.drawImage(video, sx, sy, sw, sh, 0, 0, cv.width, cv.height); return cx.getImageData(0, 0, cv.width, cv.height); };
   // five ways to look, taken in turn: the whole frame; the whole frame sharpened; the middle at full resolution, plain and sharpened;
   // and (every fifth frame) Android's detector or the older ZXing, which each catch a few codes the others miss

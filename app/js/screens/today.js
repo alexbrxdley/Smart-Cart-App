@@ -30,7 +30,7 @@ export function today(el, nav, sub) {
 
   ${S.family ? `<div class="famrow">${modeSeg()}${S.mode === "family" ? `<p class="small muted">Planning for ${S.answers.members.length} people · ${S.answers.restrictions.length ? "avoiding " + esc(S.answers.restrictions.join(", ")) : "no restrictions"}</p>` : ""}</div>` : ""}
   <section class="card plan-hero">
-    <div class="ph-top">${ring(t.kcal, T.kcal, left < 0 ? "#E4533A" : "#2F9E5F", `<span data-roll="kcal">${Math.abs(left).toLocaleString()}</span>`, left >= 0 ? "calories left" : "calories over")}
+    <div class="ph-top"><button class="ringbtn" id="daylog" aria-label="See everything you logged today">${ring(t.kcal, T.kcal, left < 0 ? "#E4533A" : "#2F9E5F", `<span data-roll="kcal">${Math.abs(left).toLocaleString()}</span>`, left >= 0 ? "calories left" : "calories over")}<span class="see">See log ${icon("chevron-right", 12)}</span></button>
       <div class="ph-txt"><span class="goal-chip">${icon(me.goal === "lose" ? "trending-down" : me.goal === "gain" ? "dumbbell" : "target", 14)} ${GOALS[me.goal] || "Your goal"}</span><p>${planSentence()}</p>
       <p class="small muted">${Math.round(t.kcal).toLocaleString()} eaten of ${T.kcal.toLocaleString()}${st > 1 ? ` · ${st}-day logging streak` : ""}</p></div></div>
     ${macroBar("Protein", t.protein, T.protein, "#1F7A47")}${macroBar("Carbs", t.carbs, T.carbs, "#6CC08B")}${macroBar("Fat", t.fat, T.fat, "#A9D8B8")}
@@ -69,6 +69,7 @@ export function today(el, nav, sub) {
     <div class="wrow"><div><b class="bignum">${money(wk)}</b> <span class="muted">of ${money0(S.answers.budget)}</span></div></div><div class="bar"><i style="width:${Math.min(100, wk / Math.max(1, S.answers.budget) * 100)}%;background:${wk > S.answers.budget ? "#E4533A" : "var(--green)"}"></i></div>
     ${lt ? `<p class="small muted">Last run: ${money(lt.total)} at ${esc(storeById(lt.store).name)}, ${new Date(lt.day + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric" })} · ${lt.items.length} items</p>` : `<p class="small muted">Log a grocery run with a photo of the receipt and your spending, prices and kitchen update by themselves.</p>`}</section>`;
 
+  $("#daylog", el).onclick = () => dayLogSheet(redraw);
   $("#acct", el).onclick = () => nav("account");
   const deck = $(".deck", el); if (deck) { window.SCDepth(deck, { onOpen: (c) => openRecipe(RECIPES.find((r) => r.id === c.dataset.idea), { after: redraw }) }); }
   const redraw = () => today(el, nav);
@@ -83,6 +84,20 @@ export function today(el, nav, sub) {
   $("#wlog", el).onclick = () => weightSheet(redraw);
   const hd = $("#hide", el); if (hd) hd.onclick = () => { S.seen.start = 1; save(); redraw(); };
   $$("[data-s]", el).forEach((b) => b.onclick = () => ({ goal: () => nav("account"), meal: () => logSheet(redraw), run: () => logRun((to) => to === "cook" ? nav("cook", "bought") : redraw()), fridge: () => nav("scan", "fridge"), cook: () => nav("cook", "have"), weigh: () => weightSheet(redraw) })[b.dataset.s]());
+}
+
+// the calories circle, tapped: everything logged so far today, meal by meal, with what it adds up to. Remove one here, or add more
+export function dayLogSheet(after) {
+  let shut = null, changed = false;
+  const g = (v) => Math.round(v || 0) + " g", entry = (e, i) => `<div class="dl">${e.recipe ? recipePic(RECIPES.find((r) => r.id === e.recipe) || { ing: [] }, "xs") : pic({ art: e.art, img: e.img, name: e.name }, "xs")}<span class="grow"><b>${esc(e.name)}</b><em>${[e.amount || (e.servings ? `${e.servings} serving${e.servings === 1 ? "" : "s"}` : e.g ? g(e.g) : ""), `${g(e.protein)} protein`, `${g(e.carbs)} carbs`, `${g(e.fat)} fat`].filter(Boolean).map(esc).join(" · ")}</em></span><span class="kc"><b>${Math.round(e.kcal || 0).toLocaleString()}</b> <small class="muted">cal</small></span><button class="x" data-del="${i}" aria-label="Remove ${esc(e.name)}">${icon("x", 16)}</button></div>`;
+  const body = () => { const T = myTargets(), t = dayTotals(), L = S.log.map((e, i) => [e, i]).filter(([e]) => e.day === todayId()), left = Math.round(T.kcal - t.kcal);
+    return `<h2>Today so far</h2><p class="muted small">${L.length ? `${L.length} thing${L.length === 1 ? "" : "s"} logged · ${Math.abs(left).toLocaleString()} calories ${left >= 0 ? "left" : "over"}` : "Nothing logged yet."}</p>
+      <div class="dl-sum"><div><b>${Math.round(t.kcal).toLocaleString()}</b><span>eaten</span></div><div><b>${T.kcal.toLocaleString()}</b><span>goal</span></div><div><b>${Math.abs(left).toLocaleString()}</b><span>${left >= 0 ? "left" : "over"}</span></div></div>
+      ${MEALS.map(([m, l]) => { const es = L.filter(([e]) => (MEALS.some((x) => x[0] === e.meal) ? e.meal : "snack") === m); return es.length ? `<div class="dl-h"><b>${l}</b><span>${Math.round(es.reduce((a, [e]) => a + (e.kcal || 0), 0)).toLocaleString()} calories</span></div>${es.map(([e, i]) => entry(e, i)).join("")}` : ""; }).join("")}
+      <button class="btn big" id="dl-add" style="margin-top:16px">${icon("plus", 18)} Log food</button>`; };
+  const draw = (box) => { box.innerHTML = body(); $$("[data-del]", box).forEach((b) => b.onclick = (ev) => { ev.stopPropagation(); const [e] = S.log.splice(+b.dataset.del, 1); save(); changed = true; draw(box); toast(`Removed ${e.name}`); after && after(); });
+    $("#dl-add", box).onclick = () => { shut && shut(); logSheet(after); }; };
+  shut = sheet(`<div id="dl"></div>`, (sh) => draw($("#dl", sh)));
 }
 
 // one useful next step, worded for the goal

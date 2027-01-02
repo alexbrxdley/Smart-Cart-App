@@ -727,3 +727,16 @@ a.setrow { color: inherit; text-decoration: none; }
 /* a food added from its label (js/screens/scan.js) */
 .lfg { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } .lfg label { min-width: 0; } .lfg input { width: 100%; }
 .newf { display: flex; gap: 10px; margin: 12px 0 10px; } .newf .btn { flex: 1; flex-direction: row; justify-content: center; margin: 0; min-width: 0; font-size: 14.5px; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+
+/* the scan window: the camera fills this box and nothing more, with a wide rectangle for the barcode */
+.scanbox { height: 300px; min-height: 0; } .scanbox .cam { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; }
+.scanbox .cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scanbox .sc-frame { left: 50%; top: 50%; right: auto; bottom: auto; width: min(84%, 340px); height: auto; aspect-ratio: 2.3; transform: translate(-50%, -50%); }
+.scanbox .sc-line { left: 50%; right: auto; width: min(76%, 308px); margin-left: calc(min(76%, 308px) / -2); }
+/* the calories circle opens today's log */
+.ringbtn { position: relative; flex: none; padding: 0; border: 0; background: none; color: inherit; font: inherit; border-radius: 50%; cursor: pointer; } .ringbtn:active { transform: scale(.96); }
+.ringbtn .see { display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 2px; font-size: 11px; font-weight: 700; color: var(--green-d, #1F7A47); }
+html:is(.t-dark, .t-spatial) .ringbtn .see { color: #8FD6A9; }
+.dl-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 4px; } .dl-sum div { text-align: center; padding: 10px 4px; border-radius: 14px; background: var(--surface); } .dl-sum b { display: block; font-size: 18px; } .dl-sum span { font-size: 11px; color: var(--muted); }
+.dl-h { display: flex; justify-content: space-between; align-items: baseline; margin: 16px 0 2px; } .dl-h b { font-size: 14px; } .dl-h span { font-size: 12px; color: var(--muted); }
+.dl { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); } .dl .grow { flex: 1; min-width: 0; } .dl .grow b { display: block; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; } .dl .grow em { display: block; font-style: normal; font-size: 12px; color: var(--muted); } .dl .kc { white-space: nowrap; text-align: right; }

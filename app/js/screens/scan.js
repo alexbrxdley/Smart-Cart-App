@@ -6,7 +6,7 @@ import { VOCAB, remember, quickIdeas, slugId } from "../vision.js";
 import { usda } from "../food.js";
 import { aiOn } from "../ai.js";
 import { openFood, searchUI, fromItem } from "../food.js";
-import { startScanner, nativeScan } from "../scanner.js";
+import { startScanner, nativeScan, nativeReady } from "../scanner.js";
 import { logRun, addPicker } from "../receipt.js";
 
 let cam = null, mode = "code";
@@ -37,14 +37,15 @@ function codeMode(box) {
     $("#res", box).innerHTML = `<div class="card"><b>The camera is turned off for Smart Cart</b><p class="small muted">${nat ? "Open your phone's Settings, tap Smart Cart, and turn Camera on." : "Allow the camera for this site in your browser's settings."} Or use a photo of the barcode, or type its numbers.</p></div>`; };
   let asking = false;
   $("#start", box).onclick = async () => {
-    if (asking) return; asking = true; let n = null; try { n = await nativeScan(); } finally { asking = false; }
-    if (n) { if (n.code) lookup(n.code, box); else if (n.blocked) camOff(); return; }
+    // (the camera opens here, in this window, with the barcode's rectangle in the middle: never over the whole screen)
+    if (asking) return; asking = true;
+    const full = async () => { const n = await nativeScan(); if (n && n.code) lookup(n.code, box); else if (n && n.blocked) camOff(); return !!n; };
     const sbx = $("#sbx", box), idle = $("#idle", box); idle.hidden = true; $("#stools", box).hidden = false;
-    const holder = document.createElement("div"); holder.className = "cam"; sbx.appendChild(holder);
-    cam = await startScanner(holder, (code) => { stopScan(); holder.remove(); idle.hidden = false; $("#stools", box).hidden = true; lookup(code, box); },
-      { onStatus: (s) => { if (s === "blocked" || s === "nocamera") { holder.remove(); idle.hidden = false; $("#stools", box).hidden = true; const nat = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    const holder = document.createElement("div"); holder.className = "cam"; sbx.appendChild(holder); $("#res", box).innerHTML = "";
+    try { cam = await startScanner(holder, (code) => { stopScan(); holder.remove(); idle.hidden = false; $("#stools", box).hidden = true; lookup(code, box); },
+      { onStatus: (s) => { if (s === "blocked" || s === "nocamera") { holder.remove(); if (s === "nocamera" && nativeReady()) { idle.hidden = false; $("#stools", box).hidden = true; full(); return; } idle.hidden = false; $("#stools", box).hidden = true; const nat = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
         $("#res", box).innerHTML = `<div class="card"><b>${s === "blocked" ? "The camera is turned off for Smart Cart" : "The camera didn't start"}</b><p class="small muted">${s === "blocked" ? (nat ? "Open your phone's Settings, tap Smart Cart, and turn Camera on." : "Allow the camera for this site in your browser's settings.") + " Or use a photo of the barcode, or type its numbers." : "Close other apps that use the camera and try again, use a photo of the barcode, or type its numbers."}</p></div>`; }
-      if (s === "slow") { const t = $("#sst", box); if (t) t.textContent = "Not reading? Move back a little, or use a photo instead"; } } });
+      if (s === "slow") { const t = $("#sst", box); if (t) t.textContent = "Not reading? Move back a little, or use a photo instead"; } } }); } finally { asking = false; }
     if (cam && cam.hasTorch) { const t = $("#torch", box); t.hidden = false; t.onclick = async () => t.classList.toggle("on", await cam.torch()); }
     if (cam && cam.zoom) { const z = $("#zm", box); z.min = cam.zoom.min; z.max = cam.zoom.max; z.value = cam.zoom.v; $("#zrow", box).hidden = false; z.oninput = () => cam.setZoom(+z.value); }
   };
