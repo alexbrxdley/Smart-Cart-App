@@ -11,5 +11,12 @@
       "smallIcon": "ic_stat_smart_cart",
       "iconColor": "#52BD4A"
     }
+  },
+  "android": {
+    "includePlugins": [
+      "@capacitor/app",
+      "@capacitor/haptics",
+      "@capacitor/local-notifications"
+    ]
   }
 }

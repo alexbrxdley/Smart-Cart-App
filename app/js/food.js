@@ -16,6 +16,10 @@ export const offAllergens = (tags) => [...new Set((tags || []).map((t) => ALG[t.
 const words = (q) => q.toLowerCase().split(/[^a-z0-9%']+/).filter(Boolean);
 const hit = (name, ws) => { const n = name.toLowerCase(); return ws.every((w) => n.includes(w)); };
 
+// USDA's labels have no allergen list, so the ingredients are read for them
+const ALLERGEN = [[/\b(milk|whey|casein\w*|cheese|cream|yogurt|lactose|ghee)\b|(?<!peanut |almond |cashew |cocoa |shea |nut )\bbutter\b/i, "dairy"], [/\beggs?\b|albumen/i, "eggs"], [/wheat|barley|\brye\b|\bmalt|semolina|spelt|farro/i, "gluten"], [/\bsoy/i, "soy"], [/peanut/i, "peanuts"], [/almond|cashew|walnut|pecan|pistachio|hazelnut|macadamia|brazil nut|pine nut|tree nut/i, "treenuts"], [/sesame|tahini/i, "sesame"], [/shrimp|crab|lobster|clam|oyster|scallop|mussel|shellfish|squid/i, "shellfish"], [/\bfish\b|salmon|tuna|anchov|\bcod\b|tilapia|pollock|sardine/i, "fish"]];
+export const allergensIn = (t) => ALLERGEN.filter(([r]) => r.test(t || "")).map((x) => x[1]);
+
 // ---------------------------------------------------------------- search
 export async function searchAll(q, onPart) {
   const ws = words(q); if (!ws.length) return;
@@ -40,6 +44,19 @@ export async function getJSON(url, signal) {
 export async function offProduct(code) {
   const F = "code,product_name,brands,quantity,product_quantity,product_quantity_unit,serving_size,serving_quantity,nutriments,allergens_tags,nutriscore_grade,nova_group,image_front_small_url,ingredients_text_en,ingredients_text,labels_tags,additives_tags,categories_tags,nutrition_data_per";
   // two addresses for the same data, and never more than 7 seconds each: a slow or busy one doesn't leave you waiting
+  // (their search runs on other computers: asked a second later, and when the main one is slow it has the label at once)
+  let won = false; const main = offMain(code, F).then((p) => { won = true; return p; });
+  const fast = new Promise((r) => setTimeout(r, 900)).then(() => won ? null : offQuick(code, F)).catch(() => null);
+  return Promise.race([main.catch(() => fast.then((p) => { if (p) return p; throw new Error("off"); })), fast.then((p) => p || main)]);
+}
+async function offQuick(code, F) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 7000);
+  try { const n = code.replace(/^0+/, ""), x = await getJSON("https://search.openfoodfacts.org/search?q=code%3A" + n.padStart(n.length <= 8 ? 8 : 13, "0") + "&page_size=1&fields=" + F, c.signal), p = ((x.j && x.j.hits) || [])[0]; if (!p || String(p.code).replace(/^0+/, "") !== n || !p.product_name) return null;
+    p.brands = [].concat(p.brands || []).map((b) => String(b).replace(/^[a-z]{2}:/, "").replace(/(^|[\s-])([a-z])/g, (m, a, b2) => a + b2.toUpperCase())).join(",");
+    const f = fromOFFProduct(p); if (!p.allergens_tags) { f.allergens = allergensIn(f.ingredients); f.noAllergenInfo = !f.ingredients; } return f;
+  } finally { clearTimeout(t); }
+}
+async function offMain(code, F) {
   let err = null;
   for (const host of ["world", "us"]) { const c = new AbortController(), t = setTimeout(() => c.abort(), 7000);
     try { const x = await getJSON("https://" + host + ".openfoodfacts.org/api/v2/product/" + encodeURIComponent(code) + ".json?fields=" + F, c.signal), r = x.j; clearTimeout(t); if (r && r.status === 1) return fromOFFProduct(r.product); if (r && r.status === 0) return null; err = new Error("status " + x.status); }
@@ -60,7 +77,7 @@ export function fromOFFProduct(p) {
   const sq = +p.serving_quantity || 0, pq = +p.product_quantity || 0;
   return { kind: "off", id: "o:" + p.code, code: p.code, name: p.product_name || "Unnamed product", brand: (p.brands || "").split(",")[0], img: p.image_front_small_url, cat: "packaged food", lab: fromOFF(p.nutriments || {}), servingG: sq || 100, servingText: p.serving_size || (sq ? sq + " g" : "100 g"),
     servings: sq && pq ? pq / sq : null, pkgG: pq || null, unitQ: (p.product_quantity_unit || "").toLowerCase(), qty: p.quantity || "", per: p.nutrition_data_per, cats: p.categories_tags || [], alcohol: +((p.nutriments || {}).alcohol_100g ?? (p.nutriments || {}).alcohol ?? 0) || 0,
-    ingredients: p.ingredients_text_en || p.ingredients_text, allergens: offAllergens(p.allergens_tags), ns: p.nutriscore_grade, nova: p.nova_group, additives: p.additives_tags || [], labels: p.labels_tags || [], src: "Label: Open Food Facts, product " + p.code + " (ODbL)" };
+    ingredients: p.ingredients_text_en || p.ingredients_text, allergens: offAllergens(p.allergens_tags), ns: p.nutriscore_grade, nova: p.nova_group, noAllergenInfo: !!p.no_allergens, additives: p.additives_tags || [], labels: p.labels_tags || [], src: "Label: Open Food Facts, product " + p.code + " (ODbL)" };
 }
 
 // ---------------------------------------------------------------- the food page

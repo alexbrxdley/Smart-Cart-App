@@ -6,7 +6,7 @@ import { VOCAB, remember, quickIdeas, slugId } from "../vision.js";
 import { usda } from "../food.js";
 import { aiOn } from "../ai.js";
 import { openFood, searchUI, fromItem } from "../food.js";
-import { startScanner } from "../scanner.js";
+import { startScanner, nativeScan } from "../scanner.js";
 import { logRun, addPicker } from "../receipt.js";
 
 let cam = null, mode = "code";
@@ -33,7 +33,12 @@ function codeMode(box) {
     <div class="scan-tools" id="stools" hidden><span id="sst">Hold steady about 6 inches away</span><button class="round" id="torch" hidden aria-label="Light">${icon("flashlight", 20)}</button><button class="round" id="stop" aria-label="Stop">${icon("x", 20)}</button></div>
     <div class="row2"><input class="search" id="code" inputmode="numeric" placeholder="Or type the barcode numbers"><button class="btn" id="look">Look up</button></div>
     <div id="srch"></div><div id="res"></div>`;
+  const camOff = () => { const nat = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    $("#res", box).innerHTML = `<div class="card"><b>The camera is turned off for Smart Cart</b><p class="small muted">${nat ? "Open your phone's Settings, tap Smart Cart, and turn Camera on." : "Allow the camera for this site in your browser's settings."} Or use a photo of the barcode, or type its numbers.</p></div>`; };
+  let asking = false;
   $("#start", box).onclick = async () => {
+    if (asking) return; asking = true; let n = null; try { n = await nativeScan(); } finally { asking = false; }
+    if (n) { if (n.code) lookup(n.code, box); else if (n.blocked) camOff(); return; }
     const sbx = $("#sbx", box), idle = $("#idle", box); idle.hidden = true; $("#stools", box).hidden = false;
     const holder = document.createElement("div"); holder.className = "cam"; sbx.appendChild(holder);
     cam = await startScanner(holder, (code) => { stopScan(); holder.remove(); idle.hidden = false; $("#stools", box).hidden = true; lookup(code, box); },

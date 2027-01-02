@@ -56,9 +56,15 @@ jobs:
           problems() { grep -E "error:|\*\* ARCHIVE" build.log | sort -u | head -30 || true; }
           project "" "" || exit 1
           if ! archive; then
-            problems; problems | head -8 | sed 's/^/::warning::/'; if [ -z "$WATCH" ]; then exit 1; fi
+            problems; problems | head -8 | sed 's/^/::warning::/'
+            # (without the iPhone's own barcode camera, if that's what wouldn't build: the app's other reader is used then)
+            NOBAR=""; if grep -iE "error:" build.log | grep -qi barcode; then echo "::warning::The iPhone's own barcode camera didn't build, so this version goes out without it. Tell Claude: the reasons are in the warnings on this page."; npm uninstall @capacitor/barcode-scanner --no-audit --no-fund; NOBAR=1; fi
+            if [ -n "$NOBAR" ] && project "" "" && archive; then WATCH_OK=1; else WATCH_OK=""; fi
+            if [ -z "$WATCH_OK" ]; then
+            if [ -z "$WATCH" ]; then problems; exit 1; fi
             echo "::warning::The Apple Watch app didn't build, so this version goes out for the iPhone without it. Tell Claude: the reasons are in the warnings on this page."
             WATCH=""; project "" "" && { archive || { problems; exit 1; }; }
+            fi
           fi
           APP=build/App.xcarchive/Products/Applications/App.app
           if [ -n "$WATCH" ]; then

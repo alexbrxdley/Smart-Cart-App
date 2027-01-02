@@ -60,7 +60,7 @@ export function account(el, nav, _, root) {
       <p class="small">${a.pw ? "Your password is stored only as a salted PBKDF2 hash. Signing out locks the app until it's entered." : "Add a password so nobody else using this phone can open your account."}</p><button class="btn ghost" id="pwc">${icon("key-round", 18)} ${a.pw ? "Change password" : "Create a password"}</button></section>
     <section class="card"><div class="card-h"><b>Help</b></div>${[["support", "Support"], ["privacy", "Privacy policy"], ["terms", "Terms"]].map(([p, l]) => `<a class="setrow" href="https://smart-cart-app.com/${p}" target="_blank" rel="noopener"><span>${l}</span>${icon("chevron-right", 16)}</a>`).join("")}</section>
     <section class="card"><button class="setrow" id="out"><span>Sign out</span>${icon("log-out", 16)}</button><button class="setrow bad" id="wipe"><span>Hold to delete everything on this phone</span>${icon("trash-2", 16)}</button></section>
-    <p class="small muted center"><img src="assets/logo.svg" alt="" class="foot-logo"><br>${APP.name} · version 1.0 (update 24)</p>`;
+    <p class="small muted center"><img src="assets/logo.svg" alt="" class="foot-logo"><br>${APP.name} · version 1.0 (update 25)</p>`;
   $("#b", el).onclick = () => nav("today");
   $("#fprefs", el).onclick = () => import("../prefs.js").then((P) => P.prefsSheet(() => nav("account")));
   $("#rem", el).onclick = () => import("../remind.js").then((R) => R.remindersSheet(() => nav("account")));

@@ -33,6 +33,17 @@ const SHARP = Object.assign({}, { formats: ["EAN13", "EAN8", "UPCA", "UPCE", "QR
 // UPC/EAN check digit (a second guard against misreads)
 export function checkDigitOK(c) { if (!/^\d{8}$|^\d{12,13}$/.test(c)) return true; const d = c.padStart(13, "0").split("").map(Number); const sum = d.slice(0, 12).reduce((t, v, i) => t + v * (i % 2 ? 3 : 1), 0); return (10 - sum % 10) % 10 === d[12]; }
 const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
+// The iPhone app reads barcodes with the iPhone's own camera and Apple's own barcode reader (full screen, with its own focus,
+// zoom and light), not with the camera inside a web page. -> { code, fmt } | { cancelled } | { blocked } | null: not there, or it
+// didn't work, and the reader below takes over
+export async function nativeScan() {
+  const C = window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform() || C.getPlatform() !== "ios") return null;
+  if (C.isPluginAvailable && !C.isPluginAvailable("CapacitorBarcodeScanner")) return null; const P = C.Plugins && C.Plugins.CapacitorBarcodeScanner; if (!P) return null;
+  try {
+    const r = await P.scanBarcode({ hint: 17, scanInstructions: "Point at the barcode", scanButton: false, scanText: "", cameraDirection: 1, scanOrientation: 1, vibrateOnScan: true });
+    const t = String((r && r.ScanResult) || "").trim(); return t ? { code: t, fmt: normFmt(["qr", "", "", "code39", "", "code128", "datamatrix", "", "itf", "ean13", "ean8", "pdf417", "", "", "upca", "upce"][r.format] || "", t) } : null;
+  } catch (e) { const c = String((e && e.code) || "") + " " + String((e && e.message) || ""); return /0006|cancel/i.test(c) ? { cancelled: true } : /0007|permission|denied/i.test(c) ? { blocked: true } : null; }
+}
 export async function startScanner(box, onCode, { onStatus = () => {} } = {}) {
   box.innerHTML = `<video playsinline muted autoplay></video><div class="sc-frame"><i></i></div><div class="sc-line"></div>`;
   const video = box.querySelector("video");

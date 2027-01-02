@@ -1,7 +1,7 @@
 // A barcode's food, from every place that knows it: products in the app, ones you've looked up before, Open Food Facts
 // (3M+ foods, asked at two addresses in case one is down), then USDA's Branded Foods (the label makers send USDA).
 import { BRANDS } from "./core.js";
-import { offProduct, fromItem, fromOFFProduct, getJSON } from "./food.js";
+import { offProduct, fromItem, fromOFFProduct, getJSON, allergensIn } from "./food.js";
 import { S } from "./core.js";
 
 const KEY = "sc.codes";
@@ -20,9 +20,6 @@ export function forms(code) { const c = code.replace(/\D/g, ""), out = [c], e = 
 
 const USDA = { 208: "kcal", 204: "fat", 606: "sat", 605: "trans", 601: "chol", 307: "na", 205: "carb", 291: "fib", 269: "sug", 539: "add", 203: "pro", 301: "ca", 303: "fe", 306: "k" };
 const nice = (s) => String(s || "").toLowerCase().replace(/(^|[\s\-&/(])([a-z])/g, (m, a, b) => a + b.toUpperCase());
-// USDA's labels have no allergen list, so the ingredients are read for them
-const ALLERGEN = [[/\b(milk|whey|casein\w*|cheese|cream|yogurt|lactose|ghee)\b|(?<!peanut |almond |cashew |cocoa |shea |nut )\bbutter\b/i, "dairy"], [/\beggs?\b|albumen/i, "eggs"], [/wheat|barley|\brye\b|\bmalt|semolina|spelt|farro/i, "gluten"], [/\bsoy/i, "soy"], [/peanut/i, "peanuts"], [/almond|cashew|walnut|pecan|pistachio|hazelnut|macadamia|brazil nut|pine nut|tree nut/i, "treenuts"], [/sesame|tahini/i, "sesame"], [/shrimp|crab|lobster|clam|oyster|scallop|mussel|shellfish|squid/i, "shellfish"], [/\bfish\b|salmon|tuna|anchov|\bcod\b|tilapia|pollock|sardine/i, "fish"]];
-const allergensIn = (t) => ALLERGEN.filter(([r]) => r.test(t || "")).map((x) => x[1]);
 // (asked through Smart Cart's own server, which has its own key and remembers the answers. Without that key there's only USDA's
 // shared demo one, which is often used up: then USDA is simply left out, and nobody is told to come back later)
 async function usdaFoods(q, signal) {
@@ -54,12 +51,12 @@ export async function findBarcode(code) {
   // Smart Cart's own server is asked first (it asks every food database, and remembers); this phone asks them itself as well,
   // a moment later, in case the server can't be reached. Whoever has the food first wins.
   let heard = 0; const why = [];
-  const mine = async () => { const r = await getJSON(S.server.replace(/\/$/, "") + "/food/" + fs[0], AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined), j = r.j; if (!j || r.status !== 200 || j.error) throw new Error("server"); if (!j.down) heard++; if (j.off) return fromOFFProduct(j.off); if (j.usda) return fromUSDALabel(j.usda, fs[0]); return null; };
-  const self = async () => { await nap(1200); if (won) return null; const r = await atOFF(fs); if (!r.down) heard++; return r.food || (won ? null : await usdaProduct(fs[0]).catch(() => null)); };
+  const mine = async () => { const r = await getJSON(S.server.replace(/\/$/, "") + "/food/" + fs[0], AbortSignal.timeout ? AbortSignal.timeout(16000) : undefined), j = r.j; if (!j || r.status !== 200 || j.error) throw new Error("server"); if (!j.down) heard++; if (!j.down && !j.off && !j.usda) return "no"; if (j.off) return fromOFFProduct(j.off); if (j.usda) return fromUSDALabel(j.usda, fs[0]); return null; };
+  const self = async () => { await nap(1200); if (won) return null; const fed = usdaProduct(fs[0]).catch(() => null), r = await Promise.race([atOFF(fs), fed.then((f) => f ? nap(900).then(() => ({ food: f })) : new Promise(() => {}))]); if (!r.down) heard++; if (r.food) return r.food; return fed; };
   let won = null;
   for (const wait of [0, 900, 2200]) {
     if (wait) await nap(wait);
-    won = await new Promise((done) => { let left = 2; const end = (f) => { if (f && f.name && f.name !== "Unnamed product") done(f); else if (!--left) done(null); }; (S.server ? mine() : Promise.reject()).then(end, (e) => { why[0] = String(e && e.message || "no server").slice(0, 40); end(null); }); self().then(end, (e) => { why[1] = String(e && e.message || "").slice(0, 40); end(null); }); });
+    won = await new Promise((done) => { let left = 2; const end = (f) => { if (f && f !== "no" && f.name && f.name !== "Unnamed product") done(f); else if (f === "no" || !--left) done(null); }; (S.server ? mine() : Promise.reject()).then(end, (e) => { why[0] = String(e && e.message || "no server").slice(0, 40); end(null); }); self().then(end, (e) => { why[1] = String(e && e.message || "").slice(0, 40); end(null); }); });
     if (won || heard || navigator.onLine === false) break;
   }
   if (won) { keep(fs[0], won); return { food: won }; }
